@@ -16,6 +16,14 @@ export const CAMERA = {
   fov: 55,
 }
 
+export const NAVIGATION = {
+  moveSpeed: 3, // metros por segundo
+  lookSensitivity: 0.0025, // radianes por píxel arrastrado
+  pitchLimit: 1.2, // inclinación vertical máxima (~69°)
+  playerRadius: 0.35, // radio de colisión del visitante
+  maxFrameDelta: 0.1, // evita saltos si el navegador se pausa
+}
+
 export const PEDESTAL = {
   radius: 0.6,
   height: 1,

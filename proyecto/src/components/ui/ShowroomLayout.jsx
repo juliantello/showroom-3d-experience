@@ -1,5 +1,6 @@
 import { APP_INFO } from '../../data/appInfo.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
+import ControlsHelp from './ControlsHelp.jsx'
 import './ShowroomLayout.css'
 
 /**
@@ -18,6 +19,7 @@ export default function ShowroomLayout({ onExit }) {
 
       <main className="showroom__stage">
         <ShowroomCanvas />
+        <ControlsHelp />
       </main>
     </div>
   )

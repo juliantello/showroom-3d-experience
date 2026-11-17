@@ -37,10 +37,12 @@ src/
     ui/                   # Interfaz 2D (bienvenida, layout, paneles)
     scene/                # Canvas, sala, luces, exhibidores y rótulos
     products/             # Modelos 3D de los productos (geometrías básicas)
-    camera/               # Cámara principal
-  config/                 # Medidas de la sala, cámara y exhibidores
+    camera/               # Cámara principal (posición/orientación inicial)
+    navigation/           # Controles en primera persona
+  config/                 # Medidas de la sala, cámara, navegación y exhibidores
   data/                   # Datos de la app y de los productos
-  hooks/                  # Hooks personalizados (navegación, etc.)
+  hooks/                  # Teclado (WASD/flechas) y arrastre del mouse
+  utils/                  # Colisiones (límites de sala y exhibidores)
   styles/                 # Estilos globales y variables
 ```
 

@@ -28,7 +28,17 @@
 }
 
 /* El <canvas> de R3F ocupa todo el área disponible */
-.showroom__stage > div {
+.showroom__stage > div:first-child {
   position: absolute !important;
   inset: 0;
+}
+
+/* Cursor de "arrastrar para mirar"; touch-action evita el scroll táctil */
+.showroom__stage canvas {
+  cursor: grab;
+  touch-action: none;
+}
+
+.showroom__stage canvas.is-dragging {
+  cursor: grabbing;
 }
