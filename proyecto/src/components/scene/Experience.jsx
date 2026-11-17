@@ -8,7 +8,7 @@ import { PRODUCTS } from '../../data/products.js'
 /**
  * Composición de la escena: cámara, navegación, luces, sala y exhibidores.
  */
-export default function Experience() {
+export default function Experience({ selectedId, onSelect }) {
   return (
     <>
       <ShowroomCamera />
@@ -16,7 +16,12 @@ export default function Experience() {
       <Lights />
       <Room />
       {PRODUCTS.map((product) => (
-        <ProductDisplay key={product.id} product={product} />
+        <ProductDisplay
+          key={product.id}
+          product={product}
+          isSelected={product.id === selectedId}
+          onSelect={onSelect}
+        />
       ))}
     </>
   )

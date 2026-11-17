@@ -11,7 +11,7 @@ const FONT = `600 ${FONT_SIZE}px system-ui, -apple-system, "Segoe UI", Roboto, s
  * Dibuja el texto en un <canvas> 2D y lo convierte en textura de Three.js.
  * Devuelve la textura y su relación de aspecto para escalar el sprite.
  */
-function createLabelTexture(text) {
+function createLabelTexture(text, active) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
 
@@ -24,10 +24,10 @@ function createLabelTexture(text) {
   ctx.font = FONT
   const radius = canvas.height / 2
 
-  // Fondo tipo "píldora" con borde de acento
+  // Fondo tipo "píldora" con borde de acento (ámbar si el producto está seleccionado)
   ctx.fillStyle = 'rgba(11, 14, 20, 0.82)'
-  ctx.strokeStyle = 'rgba(79, 209, 255, 0.75)'
-  ctx.lineWidth = 4
+  ctx.strokeStyle = active ? 'rgba(255, 181, 71, 0.95)' : 'rgba(79, 209, 255, 0.75)'
+  ctx.lineWidth = active ? 6 : 4
   ctx.beginPath()
   ctx.roundRect(2, 2, canvas.width - 4, canvas.height - 4, radius - 2)
   ctx.fill()
@@ -55,8 +55,8 @@ const ignoreRaycast = () => null
  * se lee desde cualquier ángulo. Es 100% Three.js: no crea nodos HTML
  * ni descarga fuentes externas.
  */
-export default function ProductLabel({ text, position }) {
-  const { texture, aspect } = useMemo(() => createLabelTexture(text), [text])
+export default function ProductLabel({ text, position, active = false }) {
+  const { texture, aspect } = useMemo(() => createLabelTexture(text, active), [text, active])
 
   // Libera la textura de la GPU al desmontar o cambiar el texto.
   useEffect(() => () => texture.dispose(), [texture])

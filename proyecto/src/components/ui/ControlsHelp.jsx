@@ -3,6 +3,7 @@ import './ControlsHelp.css'
 const HELP_ITEMS = [
   { keys: ['W', 'A', 'S', 'D'], label: 'o flechas para moverse' },
   { keys: ['Arrastrar'], label: 'con el mouse para mirar' },
+  { keys: ['Clic'], label: 'en un producto para ver su información' },
 ]
 
 /**

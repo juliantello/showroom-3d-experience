@@ -39,6 +39,12 @@
   touch-action: none;
 }
 
+/* Puntero sobre un producto seleccionable */
+.showroom__stage canvas.is-pointing {
+  cursor: pointer;
+}
+
+/* Mientras se arrastra, prevalece el cursor de arrastre */
 .showroom__stage canvas.is-dragging {
   cursor: grabbing;
 }

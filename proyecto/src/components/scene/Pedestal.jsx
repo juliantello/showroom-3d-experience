@@ -1,10 +1,22 @@
 import { PEDESTAL } from '../../config/sceneConfig.js'
 
+/** Apariencia del aro emisivo según el estado de interacción. */
+const RING_STYLES = {
+  idle: { color: '#4fd1ff', intensity: 1.5 },
+  hover: { color: '#4fd1ff', intensity: 4 },
+  selected: { color: '#ffb547', intensity: 4 },
+}
+
 /**
- * Exhibidor cilíndrico con un anillo emisivo en el borde superior.
+ * Exhibidor cilíndrico con un aro emisivo en el borde superior.
+ * `highlight` ('idle' | 'hover' | 'selected') resalta el producto:
+ * el aro se intensifica al pasar el puntero y cambia a ámbar al seleccionar,
+ * y la cara superior se ilumina mientras el producto está seleccionado.
  */
-export default function Pedestal() {
+export default function Pedestal({ highlight = 'idle' }) {
   const { radius, height } = PEDESTAL
+  const ring = RING_STYLES[highlight]
+  const isSelected = highlight === 'selected'
 
   return (
     <group>
@@ -14,8 +26,14 @@ export default function Pedestal() {
       </mesh>
 
       <mesh position-y={height} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[radius, 0.012, 12, 64]} />
-        <meshStandardMaterial color="#4fd1ff" emissive="#4fd1ff" emissiveIntensity={1.5} toneMapped={false} />
+        <torusGeometry args={[radius, isSelected ? 0.02 : 0.012, 12, 64]} />
+        <meshStandardMaterial color={ring.color} emissive={ring.color} emissiveIntensity={ring.intensity} toneMapped={false} />
+      </mesh>
+
+      {/* Disco luminoso en la cara superior (solo seleccionado) */}
+      <mesh position-y={height + 0.002} rotation-x={-Math.PI / 2} visible={isSelected}>
+        <circleGeometry args={[radius * 0.96, 48]} />
+        <meshStandardMaterial color="#ffb547" emissive="#ffb547" emissiveIntensity={0.35} transparent opacity={0.6} />
       </mesh>
     </group>
   )
