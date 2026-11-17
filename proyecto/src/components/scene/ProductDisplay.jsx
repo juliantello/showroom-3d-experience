@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import Pedestal from './Pedestal.jsx'
 import ProductLabel from './ProductLabel.jsx'
+import AnimatedProduct from './AnimatedProduct.jsx'
 import { PRODUCT_COMPONENTS } from '../products/index.js'
 import { DISPLAY_HEIGHT } from '../../data/products.js'
 
@@ -19,7 +20,7 @@ const CLICK_DRAG_TOLERANCE = 4
  * Gestiona la interacción (HU05): hover (cursor y resaltado) y clic (selección).
  * Los eventos son de React Three Fiber, que hace el raycasting internamente.
  */
-export default function ProductDisplay({ product, isSelected, onSelect }) {
+export default function ProductDisplay({ product, isSelected, onSelect, animationPhase = 0 }) {
   const ProductModel = PRODUCT_COMPONENTS[product.type]
   const [hovered, setHovered] = useState(false)
   const canvas = useThree((state) => state.gl.domElement)
@@ -53,8 +54,10 @@ export default function ProductDisplay({ product, isSelected, onSelect }) {
     >
       <Pedestal highlight={highlight} />
 
-      <group position-y={DISPLAY_HEIGHT} rotation-y={product.rotationY}>
-        {ProductModel && <ProductModel />}
+      <group position-y={DISPLAY_HEIGHT}>
+        <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected} phase={animationPhase}>
+          {ProductModel && <ProductModel />}
+        </AnimatedProduct>
       </group>
 
       <ProductLabel

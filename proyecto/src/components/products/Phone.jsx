@@ -1,15 +1,19 @@
 import { RoundedBox } from '@react-three/drei'
+import { useDisposableTexture } from '../../hooks/useDisposableTexture.js'
+import { createPhoneScreenTexture } from '../../utils/proceduralTextures.js'
 
 /**
  * Teléfono inteligente sobre un soporte translúcido.
- * Material: vidrio negro brillante (MeshPhysicalMaterial con clearcoat)
- * + pantalla emisiva + módulo de cámara metálico.
+ * Material: vidrio negro brillante (MeshPhysicalMaterial con clearcoat),
+ * pantalla con textura emisiva y módulo de cámara metálico.
  */
 const BODY = { w: 0.32, h: 0.64, d: 0.035 }
 const STAND_HEIGHT = 0.06
 const TILT = -0.18
 
 export default function Phone() {
+  const screenMap = useDisposableTexture(createPhoneScreenTexture)
+
   return (
     <group>
       {/* Soporte acrílico */}
@@ -27,7 +31,13 @@ export default function Phone() {
         {/* Pantalla (frontal) */}
         <mesh position-z={BODY.d / 2 + 0.001}>
           <planeGeometry args={[BODY.w * 0.9, BODY.h * 0.93]} />
-          <meshStandardMaterial color="#05070a" emissive="#7b3fe4" emissiveIntensity={0.55} roughness={0.05} />
+          <meshStandardMaterial
+            map={screenMap}
+            emissiveMap={screenMap}
+            emissive="#ffffff"
+            emissiveIntensity={0.8}
+            roughness={0.05}
+          />
         </mesh>
 
         {/* Módulo de cámara (trasero) */}

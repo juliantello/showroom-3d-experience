@@ -4,7 +4,8 @@ import Experience from './Experience.jsx'
 
 /**
  * Contenedor WebGL de la escena.
- * - shadows: habilita el mapa de sombras del renderer.
+ * - shadows="percentage": sombras PCF. (PCFSoftShadowMap, el valor por
+ *   defecto de R3F, fue eliminado en Three.js r18x y generaba un aviso).
  * - dpr: limita la densidad de píxeles para cuidar el rendimiento.
  * - onPointerMissed: un clic que no toca ningún producto limpia la selección.
  *   R3F solo lo dispara si el puntero casi no se movió, así que
@@ -12,7 +13,7 @@ import Experience from './Experience.jsx'
  */
 export default function ShowroomCanvas({ selectedId, onSelect, onClearSelection }) {
   return (
-    <Canvas shadows dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={onClearSelection}>
+    <Canvas shadows="percentage" dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={onClearSelection}>
       <color attach="background" args={['#0b0e14']} />
       <Suspense fallback={null}>
         <Experience selectedId={selectedId} onSelect={onSelect} />

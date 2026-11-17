@@ -15,12 +15,13 @@ export default function Experience({ selectedId, onSelect }) {
       <PlayerControls />
       <Lights />
       <Room />
-      {PRODUCTS.map((product) => (
+      {PRODUCTS.map((product, index) => (
         <ProductDisplay
           key={product.id}
           product={product}
           isSelected={product.id === selectedId}
           onSelect={onSelect}
+          animationPhase={index * 2.1}
         />
       ))}
     </>

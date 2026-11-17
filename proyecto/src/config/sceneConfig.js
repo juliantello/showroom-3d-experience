@@ -24,6 +24,14 @@ export const NAVIGATION = {
   maxFrameDelta: 0.1, // evita saltos si el navegador se pausa
 }
 
+export const ANIMATION = {
+  baseLift: 0.05, // altura de flotación sobre el exhibidor (m)
+  floatAmplitude: 0.03, // amplitud de la oscilación vertical (m)
+  floatSpeed: 1.4, // velocidad de la oscilación (rad/s)
+  spinSpeed: 0.8, // giro del producto seleccionado (rad/s)
+  returnDamping: 4, // suavizado al volver a la orientación original
+}
+
 export const PEDESTAL = {
   radius: 0.6,
   height: 1,

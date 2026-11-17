@@ -14,11 +14,11 @@ const SHADOW_EXTENT = Math.max(ROOM.width, ROOM.depth) / 2 + 1
 export default function Lights() {
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#1a1d24', 0.6]} />
+      <hemisphereLight args={['#ffffff', '#1a1d24', 0.45]} />
 
       <directionalLight
         position={[4, 8, 5]}
-        intensity={2.2}
+        intensity={2.6}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
