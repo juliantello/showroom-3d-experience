@@ -1,0 +1,41 @@
+import { Environment, Lightformer } from '@react-three/drei'
+import { ROOM } from '../../config/sceneConfig.js'
+
+const SHADOW_EXTENT = Math.max(ROOM.width, ROOM.depth) / 2 + 1
+
+/**
+ * Iluminación del showroom.
+ * - hemisphereLight: luz de relleno suave (cielo/suelo).
+ * - directionalLight: luz principal que proyecta sombras.
+ * - Environment con Lightformers: mapa de entorno generado localmente
+ *   (sin descargar HDRIs) para que los materiales metálicos y brillantes
+ *   tengan reflejos. Se renderiza una sola vez (frames=1) por rendimiento.
+ */
+export default function Lights() {
+  return (
+    <>
+      <hemisphereLight args={['#ffffff', '#1a1d24', 0.6]} />
+
+      <directionalLight
+        position={[4, 8, 5]}
+        intensity={2.2}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0005}
+        shadow-camera-left={-SHADOW_EXTENT}
+        shadow-camera-right={SHADOW_EXTENT}
+        shadow-camera-top={SHADOW_EXTENT}
+        shadow-camera-bottom={-SHADOW_EXTENT}
+        shadow-camera-near={0.5}
+        shadow-camera-far={25}
+      />
+
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={2} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+        <Lightformer form="rect" intensity={1} position={[-6, 2, 0]} rotation-y={Math.PI / 2} scale={[10, 2, 1]} />
+        <Lightformer form="rect" intensity={1} position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[10, 2, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#4fd1ff" position={[0, 2, 6]} scale={[10, 1, 1]} />
+      </Environment>
+    </>
+  )
+}

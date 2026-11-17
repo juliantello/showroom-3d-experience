@@ -1,0 +1,73 @@
+/* Variables de diseño compartidas por toda la interfaz. */
+:root {
+  --color-bg: #0b0e14;
+  --color-surface: #131823;
+  --color-surface-raised: #1c2331;
+  --color-border: #2a3344;
+  --color-text: #e8ecf3;
+  --color-text-muted: #9aa4b5;
+  --color-accent: #4fd1ff;
+  --color-accent-glow: rgba(79, 209, 255, 0.18);
+
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+}
+
+/* Botones reutilizables */
+.btn {
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  color: #04121a;
+  font-weight: 600;
+  padding: 12px 36px;
+}
+
+.btn--primary:hover {
+  transform: translateY(-1px);
+  background: #7adcff;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.btn--ghost:hover {
+  border-color: var(--color-accent);
+}
