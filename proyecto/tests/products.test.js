@@ -1,13 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PRODUCTS, findProductById } from '../src/data/products.js'
+import { existsSync } from 'node:fs'
+import { PRODUCTS, FEATURED_PRODUCTS, findProductById } from '../src/data/products.js'
 import { ROOM_LIMITS, OBSTACLES } from '../src/utils/collision.js'
 import { CAMERA, NAVIGATION } from '../src/config/sceneConfig.js'
 
 /** Pruebas de integridad de los datos de productos (HU02, HU05, HU06). */
 
-test('hay al menos tres productos con id único', () => {
-  assert.ok(PRODUCTS.length >= 3)
+test('hay seis productos con id único', () => {
+  assert.equal(PRODUCTS.length, 6)
   const ids = new Set(PRODUCTS.map((p) => p.id))
   assert.equal(ids.size, PRODUCTS.length)
 })
@@ -17,7 +18,20 @@ test('cada producto tiene los datos que muestra el panel', () => {
     assert.ok(p.name?.length > 0, `${p.id}: nombre`)
     assert.ok(p.description?.length > 0, `${p.id}: descripción`)
     assert.ok(Array.isArray(p.features) && p.features.length > 0, `${p.id}: características`)
+    assert.ok(p.image?.startsWith('images/products/'), `${p.id}: imagen`)
+    assert.ok(['standard', 'compact'].includes(p.pedestal), `${p.id}: tipo de exhibidor`)
   }
+})
+
+test('cada producto tiene su imagen en /public', () => {
+  for (const p of PRODUCTS) {
+    const file = new URL(`../public/${p.image}`, import.meta.url)
+    assert.ok(existsSync(file), `falta ${p.image}`)
+  }
+})
+
+test('la bienvenida muestra exactamente tres productos de muestra', () => {
+  assert.equal(FEATURED_PRODUCTS.length, 3)
 })
 
 test('findProductById encuentra productos y devuelve null si no existen', () => {

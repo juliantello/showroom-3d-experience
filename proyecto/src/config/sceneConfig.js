@@ -11,7 +11,7 @@ export const ROOM = {
 }
 
 export const CAMERA = {
-  position: [0, 1.7, 4.5], // altura aproximada de los ojos
+  position: [0, 1.7, 5.2], // altura aproximada de los ojos; atrás para ver ambas filas
   target: [0, 1.1, -2], // centro de la zona de exhibición
   fov: 55,
 }
@@ -32,7 +32,14 @@ export const ANIMATION = {
   returnDamping: 4, // suavizado al volver a la orientación original
 }
 
-export const PEDESTAL = {
-  radius: 0.6,
-  height: 1,
+/**
+ * Tipos de exhibidor. Cada producto indica cuál usa (`pedestal` en products.js).
+ * - standard: productos grandes (fila del fondo).
+ * - compact: productos pequeños (fila delantera); más bajo para quedar por debajo
+ *   de la línea de visión hacia la fila del fondo.
+ * labelOffset: altura del rótulo sobre el exhibidor (un producto puede sobrescribirla).
+ */
+export const PEDESTALS = {
+  standard: { radius: 0.6, height: 1, labelOffset: 1.05 },
+  compact: { radius: 0.45, height: 0.7, labelOffset: 0.6 },
 }

@@ -1,5 +1,3 @@
-import { PEDESTAL } from '../../config/sceneConfig.js'
-
 /** Apariencia del aro emisivo según el estado de interacción. */
 const RING_STYLES = {
   idle: { color: '#4fd1ff', intensity: 1.5 },
@@ -9,12 +7,12 @@ const RING_STYLES = {
 
 /**
  * Exhibidor cilíndrico con un aro emisivo en el borde superior.
- * `highlight` ('idle' | 'hover' | 'selected') resalta el producto:
- * el aro se intensifica al pasar el puntero y cambia a ámbar al seleccionar,
- * y la cara superior se ilumina mientras el producto está seleccionado.
+ * - radius / height: dimensiones según el tipo de exhibidor (sceneConfig.PEDESTALS).
+ * - highlight ('idle' | 'hover' | 'selected'): el aro se intensifica al pasar
+ *   el puntero y cambia a ámbar al seleccionar; la cara superior se ilumina
+ *   mientras el producto está seleccionado.
  */
-export default function Pedestal({ highlight = 'idle' }) {
-  const { radius, height } = PEDESTAL
+export default function Pedestal({ radius, height, highlight = 'idle' }) {
   const ring = RING_STYLES[highlight]
   const isSelected = highlight === 'selected'
 

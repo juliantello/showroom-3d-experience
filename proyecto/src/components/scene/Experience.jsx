@@ -3,6 +3,7 @@ import PlayerControls from '../navigation/PlayerControls.jsx'
 import Lights from './Lights.jsx'
 import Room from './Room.jsx'
 import ProductDisplay from './ProductDisplay.jsx'
+import StoreDecor from './store/StoreDecor.jsx'
 import { PRODUCTS } from '../../data/products.js'
 
 /**
@@ -15,6 +16,7 @@ export default function Experience({ selectedId, onSelect }) {
       <PlayerControls />
       <Lights />
       <Room />
+      <StoreDecor />
       {PRODUCTS.map((product, index) => (
         <ProductDisplay
           key={product.id}

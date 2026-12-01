@@ -165,6 +165,220 @@ export function createLaptopScreenTexture() {
   return toTexture(canvas)
 }
 
+const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+
+/**
+ * Letrero de marca tipo neón: texto con resplandor sobre fondo transparente.
+ * Se usa con un material no iluminado (MeshBasicMaterial) para que "brille".
+ */
+export function createBrandSignTexture({ title, subtitle }) {
+  const W = 1024
+  const H = 220
+  const { canvas, ctx } = createCanvas(W, H)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  // Título con varias pasadas de resplandor
+  ctx.font = `700 92px ${FONT_FAMILY}`
+  ctx.shadowColor = '#4fd1ff'
+  for (const blur of [40, 20, 8]) {
+    ctx.shadowBlur = blur
+    ctx.fillStyle = '#bff1ff'
+    ctx.fillText(title.toUpperCase(), W / 2, 92)
+  }
+  ctx.shadowBlur = 0
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText(title.toUpperCase(), W / 2, 92)
+
+  // Subtítulo
+  ctx.font = `500 30px ${FONT_FAMILY}`
+  ctx.shadowColor = '#ffb547'
+  ctx.shadowBlur = 12
+  ctx.fillStyle = '#ffd9a0'
+  ctx.fillText(subtitle.toUpperCase().split('').join(' '), W / 2, 172)
+
+  return toTexture(canvas)
+}
+
+/** Ícono simplificado de cada producto para los anuncios. */
+function drawProductIcon(ctx, type, cx, cy, size) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'
+  ctx.lineCap = 'round'
+
+  if (type === 'laptop') {
+    ctx.beginPath()
+    ctx.roundRect(-size * 0.42, -size * 0.36, size * 0.84, size * 0.54, 10)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
+    ctx.fillRect(-size * 0.36, -size * 0.3, size * 0.72, size * 0.42)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
+    ctx.beginPath()
+    ctx.moveTo(-size * 0.52, size * 0.22)
+    ctx.lineTo(size * 0.52, size * 0.22)
+    ctx.lineTo(size * 0.44, size * 0.3)
+    ctx.lineTo(-size * 0.44, size * 0.3)
+    ctx.closePath()
+    ctx.fill()
+  } else if (type === 'phone') {
+    ctx.beginPath()
+    ctx.roundRect(-size * 0.22, -size * 0.45, size * 0.44, size * 0.9, 18)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'
+    ctx.beginPath()
+    ctx.roundRect(-size * 0.18, -size * 0.39, size * 0.36, size * 0.78, 10)
+    ctx.fill()
+  } else if (type === 'headphones') {
+    ctx.lineWidth = size * 0.07
+    ctx.beginPath()
+    ctx.arc(0, size * 0.05, size * 0.36, Math.PI, 0)
+    ctx.stroke()
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.roundRect(side * size * 0.36 - size * 0.1, -size * 0.02, size * 0.2, size * 0.36, 12)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
+/** Anuncio para las pantallas de pared: degradado, ícono, nombre y eslogan. */
+export function createAdTexture({ type, title, tagline, colors, brand }) {
+  const W = 1024
+  const H = 576 // 16:9
+  const { canvas, ctx } = createCanvas(W, H)
+
+  const gradient = ctx.createLinearGradient(0, 0, W, H)
+  gradient.addColorStop(0, colors[0])
+  gradient.addColorStop(1, colors[1])
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, W, H)
+
+  // Círculos decorativos
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'
+  ctx.beginPath()
+  ctx.arc(W * 0.78, H * 0.5, 260, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(W * 0.78, H * 0.5, 180, 0, Math.PI * 2)
+  ctx.fill()
+
+  drawProductIcon(ctx, type, W * 0.78, H * 0.5, 240)
+
+  // Textos
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
+  ctx.font = `600 26px ${FONT_FAMILY}`
+  ctx.fillText('NUEVO', 64, 150)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = `700 64px ${FONT_FAMILY}`
+  ctx.fillText(title, 64, 230)
+  ctx.font = `400 34px ${FONT_FAMILY}`
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)'
+  ctx.fillText(tagline, 64, 290)
+
+  // Botón y marca
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath()
+  ctx.roundRect(64, 350, 250, 64, 32)
+  ctx.fill()
+  ctx.fillStyle = colors[0]
+  ctx.font = `600 26px ${FONT_FAMILY}`
+  ctx.fillText('Descúbrelo aquí', 92, 391)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
+  ctx.font = `500 22px ${FONT_FAMILY}`
+  ctx.fillText(brand, 64, H - 48)
+
+  return toTexture(canvas)
+}
+
+/** Esfera del reloj inteligente: fondo negro, hora y anillos de actividad. */
+export function createWatchFaceTexture() {
+  const S = 256
+  const { canvas, ctx } = createCanvas(S, Math.round(S * 1.2))
+  const H = canvas.height
+  ctx.fillStyle = '#000000'
+  ctx.fillRect(0, 0, S, H)
+
+  // Anillos de actividad (porcentaje de avance distinto en cada uno)
+  const rings = [
+    { color: '#ff3b5c', radius: 92, progress: 0.78 },
+    { color: '#9dff3b', radius: 72, progress: 0.55 },
+    { color: '#3bd8ff', radius: 52, progress: 0.9 },
+  ]
+  ctx.lineWidth = 16
+  ctx.lineCap = 'round'
+  for (const ring of rings) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'
+    ctx.beginPath()
+    ctx.arc(S / 2, H * 0.42, ring.radius, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = ring.color
+    ctx.beginPath()
+    ctx.arc(S / 2, H * 0.42, ring.radius, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ring.progress)
+    ctx.stroke()
+  }
+
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `600 34px ${FONT_FAMILY}`
+  ctx.fillText('10:09', S / 2, H * 0.42)
+  ctx.font = `500 22px ${FONT_FAMILY}`
+  ctx.fillStyle = '#ff9f43'
+  ctx.fillText('♥ 72 lpm', S / 2, H * 0.86)
+  return toTexture(canvas)
+}
+
+/** Pantalla de la tablet: aplicación de dibujo con trazos de colores. */
+export function createTabletScreenTexture() {
+  const W = 640
+  const H = 448
+  const { canvas, ctx } = createCanvas(W, H)
+  const random = seededRandom(7)
+
+  ctx.fillStyle = '#f4f1ea'
+  ctx.fillRect(0, 0, W, H)
+
+  // Barra de herramientas
+  ctx.fillStyle = '#20242c'
+  ctx.fillRect(0, 0, W, 44)
+  const palette = ['#ff5a5f', '#ffb547', '#3bd8ff', '#7b3fe4', '#2ec27e']
+  palette.forEach((color, i) => {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(W - 40 - i * 34, 22, 11, 0, Math.PI * 2)
+    ctx.fill()
+  })
+  ctx.fillStyle = '#ffffff'
+  ctx.font = `600 18px ${FONT_FAMILY}`
+  ctx.textBaseline = 'middle'
+  ctx.fillText('Sketch', 18, 23)
+
+  // Trazos curvos
+  ctx.lineCap = 'round'
+  palette.forEach((color, i) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 10 + random() * 10
+    ctx.beginPath()
+    const y = 110 + i * 62
+    ctx.moveTo(60, y)
+    ctx.bezierCurveTo(200, y - 80 + random() * 60, 380, y + 80 - random() * 60, W - 70, y - 20)
+    ctx.stroke()
+  })
+
+  // Sol y montañas
+  ctx.fillStyle = '#ffb547'
+  ctx.beginPath()
+  ctx.arc(520, 130, 40, 0, Math.PI * 2)
+  ctx.fill()
+  return toTexture(canvas)
+}
+
 /** Pantalla del teléfono: degradado, hora e íconos de aplicaciones. */
 export function createPhoneScreenTexture() {
   const W = 256

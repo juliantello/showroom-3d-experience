@@ -1,3 +1,4 @@
+import { assetUrl } from '../../utils/assets.js'
 import './ProductPanel.css'
 
 /**
@@ -26,6 +27,16 @@ export default function ProductPanel({ product, onClose }) {
           ×
         </button>
       </header>
+
+      {product.image && (
+        <img
+          className="product-panel__image"
+          src={assetUrl(product.image)}
+          alt=""
+          width="640"
+          height="640"
+        />
+      )}
 
       <p className="product-panel__description">{product.description}</p>
 

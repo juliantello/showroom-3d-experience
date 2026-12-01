@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { resolveMovement, ROOM_LIMITS, OBSTACLES } from '../src/utils/collision.js'
 import { NAVIGATION, ROOM } from '../src/config/sceneConfig.js'
+import { PRODUCTS } from '../src/data/products.js'
 
 /**
  * Pruebas de límites y colisiones (HU13) y del cálculo de movimiento (HU03).
@@ -16,11 +17,13 @@ test('una posición libre no se modifica', () => {
   assert.ok(near(p.x, 0) && near(p.z, 3))
 })
 
+// Los puntos de prueba están en tramos de pared sin mobiliario
+// (las estanterías ocupan z≈0..3 en los laterales y el mostrador x≈-2..2 al fondo).
 test('bordes: no se atraviesa ninguna de las cuatro paredes', () => {
-  assert.equal(resolveMovement(99, 0).x, ROOM_LIMITS.x)
-  assert.equal(resolveMovement(-99, 0).x, -ROOM_LIMITS.x)
+  assert.equal(resolveMovement(99, -1).x, ROOM_LIMITS.x)
+  assert.equal(resolveMovement(-99, -1).x, -ROOM_LIMITS.x)
   assert.equal(resolveMovement(0, 99).z, ROOM_LIMITS.z)
-  assert.equal(resolveMovement(0, -99).z, -ROOM_LIMITS.z)
+  assert.equal(resolveMovement(4, -99).z, -ROOM_LIMITS.z)
 })
 
 test('esquinas: el visitante queda dentro en las cuatro esquinas', () => {
@@ -32,18 +35,18 @@ test('esquinas: el visitante queda dentro en las cuatro esquinas', () => {
 })
 
 test('deslizamiento: contra una pared se conserva el movimiento en el eje libre', () => {
-  const p = resolveMovement(99, 1.5)
+  const p = resolveMovement(99, -1)
   assert.equal(p.x, ROOM_LIMITS.x)
-  assert.ok(near(p.z, 1.5))
+  assert.ok(near(p.z, -1))
 })
 
 test('la cámara nunca queda a menos de su radio de la cara interior de la pared', () => {
   const innerFaceX = ROOM.width / 2 - ROOM.wallThickness / 2
-  assert.ok(innerFaceX - resolveMovement(99, 0).x >= NAVIGATION.playerRadius - EPS)
+  assert.ok(innerFaceX - resolveMovement(99, -1).x >= NAVIGATION.playerRadius - EPS)
 })
 
 test('exhibidores: no se puede entrar en ellos (incluido el centro exacto)', () => {
-  assert.equal(OBSTACLES.length, 3)
+  assert.equal(OBSTACLES.length, PRODUCTS.length)
   for (const o of OBSTACLES) {
     for (const [x, z] of [[o.x, o.z], [o.x + 0.2, o.z + 0.1], [o.x - 0.5, o.z]]) {
       const p = resolveMovement(x, z)

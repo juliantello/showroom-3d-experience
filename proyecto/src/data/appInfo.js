@@ -7,5 +7,5 @@ export const APP_INFO = {
   tagline: 'Showroom tecnológico virtual',
   description:
     'Recorre un espacio 3D moderno, observa productos tecnológicos y selecciónalos para consultar su información.',
-  course: 'Diseño de Experiencias Web 3D',
+  course: 'Salón informativo',
 }

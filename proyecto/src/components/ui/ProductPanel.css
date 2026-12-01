@@ -57,6 +57,23 @@
   outline-offset: 2px;
 }
 
+.product-panel__image {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  height: auto;
+  margin-top: 12px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at 50% 45%, var(--color-accent-glow), transparent 70%);
+}
+
+@media (max-width: 640px) {
+  .product-panel__image {
+    max-height: 110px;
+  }
+}
+
 .product-panel__description {
   margin: 14px 0 0;
   color: var(--color-text-muted);

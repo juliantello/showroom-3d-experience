@@ -4,9 +4,7 @@ import Pedestal from './Pedestal.jsx'
 import ProductLabel from './ProductLabel.jsx'
 import AnimatedProduct from './AnimatedProduct.jsx'
 import { PRODUCT_COMPONENTS } from '../products/index.js'
-import { DISPLAY_HEIGHT } from '../../data/products.js'
-
-const LABEL_OFFSET_Y = 1.05
+import { getPedestal } from '../../data/products.js'
 
 /**
  * Píxeles que puede moverse el puntero entre pointerdown y pointerup
@@ -22,6 +20,7 @@ const CLICK_DRAG_TOLERANCE = 4
  */
 export default function ProductDisplay({ product, isSelected, onSelect, animationPhase = 0 }) {
   const ProductModel = PRODUCT_COMPONENTS[product.type]
+  const pedestal = getPedestal(product)
   const [hovered, setHovered] = useState(false)
   const canvas = useThree((state) => state.gl.domElement)
 
@@ -52,9 +51,9 @@ export default function ProductDisplay({ product, isSelected, onSelect, animatio
       onPointerOver={handlePointerOver}
       onPointerOut={() => setHovered(false)}
     >
-      <Pedestal highlight={highlight} />
+      <Pedestal radius={pedestal.radius} height={pedestal.height} highlight={highlight} />
 
-      <group position-y={DISPLAY_HEIGHT}>
+      <group position-y={pedestal.height}>
         <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected} phase={animationPhase}>
           {ProductModel && <ProductModel />}
         </AnimatedProduct>
@@ -63,7 +62,7 @@ export default function ProductDisplay({ product, isSelected, onSelect, animatio
       <ProductLabel
         text={product.name}
         active={isSelected}
-        position={[0, DISPLAY_HEIGHT + LABEL_OFFSET_Y, 0]}
+        position={[0, pedestal.height + (product.labelOffset ?? pedestal.labelOffset), 0]}
       />
     </group>
   )
