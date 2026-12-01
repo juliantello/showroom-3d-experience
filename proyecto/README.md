@@ -23,7 +23,7 @@ npm run dev       # http://localhost:5173
 | `npm run build`   | Build de producción en `dist/`                     |
 | `npm run preview` | Sirve el build de producción                       |
 | `npm run lint`    | Análisis estático con ESLint                       |
-| `npm test`        | Pruebas de colisiones, mobiliario, movimiento y datos (`node:test`) |
+| `npm test`        | Pruebas de colisiones, mobiliario, movimiento, datos y perspectivas (`node:test`) |
 
 ## Controles
 
@@ -33,6 +33,8 @@ npm run dev       # http://localhost:5173
 | Mirar                   | Mantener clic izquierdo y arrastrar       |
 | Seleccionar producto    | Clic sobre el producto o su exhibidor     |
 | Cerrar panel            | Botón `×` o clic en una zona vacía        |
+| Iluminación, perspectiva y sonido | Botón **Configuración**         |
+| Volver al inicio        | Botón **Reiniciar recorrido**             |
 
 ## Stack
 
@@ -53,8 +55,8 @@ src/
     navigation/           # Controles en primera persona
   config/                 # Medidas y parámetros: sala, cámara, navegación, animación
   data/                   # Datos de la app, de los productos y distribución de la tienda
-  hooks/                  # Teclado, arrastre del mouse y texturas con liberación de memoria
-  utils/                  # Colisiones, texturas procedurales y rutas de assets
+  hooks/                  # Teclado, arrastre del mouse, sonido y texturas con liberación de memoria
+  utils/                  # Colisiones, perspectivas de cámara, audio, texturas procedurales y assets
   styles/                 # Estilos globales y variables
 public/images/            # Renders de los propios modelos 3D (bienvenida y panel)
 tests/                    # Pruebas automatizadas (node --test)
@@ -69,5 +71,7 @@ docs/                     # Documentación de entregas
 - [x] Fase 4 — Interacción (selección, resaltado, panel informativo)
 - [x] Fase 5 — Animaciones y ajustes visuales (flotación/giro, texturas PBR procedurales)
 - [x] Fase 6 — Pruebas y entrega Sprint 1–2 → ver [docs/ENTREGA_SPRINT_1_2.md](docs/ENTREGA_SPRINT_1_2.md)
+
+- [x] Extra — Configuración (wireframe 4): iluminación, perspectivas de cámara, sonido y reinicio del recorrido
 
 Sprint 3–4 (pendiente): modelado en Blender, UV/baking, GLB/GLTF, shaders y WebGPU.

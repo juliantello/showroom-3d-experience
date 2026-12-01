@@ -36,3 +36,10 @@
   font-size: 0.8rem;
   text-align: center;
 }
+
+.controls-help__notice {
+  margin: 0 0 2px;
+  max-width: 260px;
+  color: #ffb547;
+  font-size: 0.8rem;
+}

@@ -1,19 +1,26 @@
 import './ControlsHelp.css'
 
-const HELP_ITEMS = [
-  { keys: ['W', 'A', 'S', 'D'], label: 'o flechas para moverse' },
-  { keys: ['Arrastrar'], label: 'con el mouse para mirar' },
-  { keys: ['Clic'], label: 'en un producto para ver su información' },
-]
+const MOVE_ITEM = { keys: ['W', 'A', 'S', 'D'], label: 'o flechas para moverse' }
+const LOOK_ITEM = { keys: ['Arrastrar'], label: 'con el mouse para mirar' }
+const CLICK_ITEM = { keys: ['Clic'], label: 'en un producto para ver su información' }
 
 /**
  * Ayuda de controles (Wireframe 2: "ayudas de teclado/mouse").
+ * Con una perspectiva no transitable (vista aérea) se avisa que el
+ * teclado está desactivado.
  * No captura eventos del puntero para no interferir con la escena.
  */
-export default function ControlsHelp() {
+export default function ControlsHelp({ walkable = true }) {
+  const items = walkable ? [MOVE_ITEM, LOOK_ITEM, CLICK_ITEM] : [LOOK_ITEM, CLICK_ITEM]
+
   return (
     <aside className="controls-help" aria-label="Controles">
-      {HELP_ITEMS.map((item) => (
+      {!walkable && (
+        <p className="controls-help__notice">
+          Vista aérea: para caminar elige otra perspectiva en Configuración.
+        </p>
+      )}
+      {items.map((item) => (
         <p key={item.label} className="controls-help__row">
           {item.keys.map((key) => (
             <kbd key={key} className="controls-help__key">

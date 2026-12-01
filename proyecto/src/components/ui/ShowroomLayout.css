@@ -48,3 +48,21 @@
 .showroom__stage canvas.is-dragging {
   cursor: grabbing;
 }
+
+.showroom__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .showroom__header {
+    flex-wrap: wrap;
+  }
+
+  .showroom__actions .btn {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+}

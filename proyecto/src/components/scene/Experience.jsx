@@ -8,13 +8,14 @@ import { PRODUCTS } from '../../data/products.js'
 
 /**
  * Composición de la escena: cámara, navegación, luces, sala y exhibidores.
+ * viewpoint / resetToken / lighting provienen de la Configuración (Wireframe 4).
  */
-export default function Experience({ selectedId, onSelect }) {
+export default function Experience({ selectedId, onSelect, viewpoint, resetToken, lighting }) {
   return (
     <>
       <ShowroomCamera />
-      <PlayerControls />
-      <Lights />
+      <PlayerControls viewpoint={viewpoint} resetToken={resetToken} />
+      <Lights preset={lighting} />
       <Room />
       <StoreDecor />
       {PRODUCTS.map((product, index) => (

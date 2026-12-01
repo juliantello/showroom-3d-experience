@@ -43,3 +43,68 @@ export const PEDESTALS = {
   standard: { radius: 0.6, height: 1, labelOffset: 1.05 },
   compact: { radius: 0.45, height: 0.7, labelOffset: 0.6 },
 }
+
+/**
+ * Puntos de vista predefinidos (HU11 / Wireframe 4).
+ * - walkable: si se puede caminar con el teclado desde ese punto. La vista
+ *   aérea está elevada, así que solo permite mirar con el mouse.
+ * - La "entrada" coincide con la posición inicial (CAMERA) y es a la que
+ *   vuelve el botón "Reiniciar recorrido".
+ */
+export const VIEWPOINTS = {
+  entrance: {
+    label: 'Entrada',
+    description: 'Vista inicial frente a los exhibidores',
+    position: CAMERA.position,
+    target: CAMERA.target,
+    walkable: true,
+  },
+  corner: {
+    label: 'Esquina',
+    description: 'Vista diagonal desde la esquina delantera derecha',
+    position: [5.8, 1.7, 4.8],
+    target: [-1, 1, -2.5],
+    walkable: true,
+  },
+  overview: {
+    label: 'Vista aérea',
+    description: 'Vista elevada de toda la sala (solo mirar)',
+    position: [0, 3.6, 5.4],
+    target: [0, 0.4, -1.5],
+    walkable: false,
+  },
+}
+
+export const DEFAULT_VIEWPOINT = 'entrance'
+
+/** Duración (s) de la transición suave entre puntos de vista. */
+export const VIEW_TRANSITION_DURATION = 1.1
+
+/**
+ * Ambientes de iluminación (Wireframe 4).
+ * hemisphere: [color cielo, color suelo, intensidad]
+ * directional: luz principal con sombras.
+ * environment: intensidad de los reflejos del mapa de entorno.
+ */
+export const LIGHTING_PRESETS = {
+  showroom: {
+    label: 'Exhibición',
+    hemisphere: ['#ffffff', '#1a1d24', 0.45],
+    directional: { color: '#ffffff', intensity: 2.6 },
+    environment: 1,
+  },
+  day: {
+    label: 'Día',
+    hemisphere: ['#eaf4ff', '#3a3f48', 0.95],
+    directional: { color: '#fff3dc', intensity: 3.2 },
+    environment: 1.25,
+  },
+  night: {
+    label: 'Noche',
+    hemisphere: ['#5f72a8', '#0b0e14', 0.15],
+    directional: { color: '#9fb4ff', intensity: 0.55 },
+    environment: 0.35,
+  },
+}
+
+export const DEFAULT_LIGHTING = 'showroom'

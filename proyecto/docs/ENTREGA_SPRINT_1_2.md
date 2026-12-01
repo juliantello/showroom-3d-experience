@@ -32,10 +32,10 @@ Estado del proyecto al cierre de los Sprints 1 (construcción del entorno) y 2 (
 | HU08 | Iluminación y sombras | Alta | ✅ | Luz direccional con mapa de sombras PCF 2048², luz hemisférica, environment local |
 | HU09 | Animaciones en productos | Media | ✅ | Flotación senoidal + giro del seleccionado con retorno suavizado |
 | HU10 | Interactuar con elementos del escenario | Media | 🟡 Parcial | La interacción actual es la selección de productos |
-| HU11 | Cambiar perspectivas de cámara | Media | ⏳ Pendiente | Previsto en la pantalla de configuración (wireframe 4) |
+| HU11 | Cambiar perspectivas de cámara | Media | ✅ | Configuración → Entrada / Esquina / Vista aérea, con transición suave; la vista aérea solo permite mirar |
 | HU12 | Rótulos en el espacio 3D | Media | ✅ | Sprites con textura de canvas; se resaltan al seleccionar |
 | HU13 | Respetar límites físicos | Media | ✅ | Límites de sala + colisión circular (exhibidores) y rectangular (mostrador, estanterías), con deslizamiento |
-| HU14 | Activar/desactivar multimedia | Baja | ⏳ Pendiente | No hay sonido en esta versión |
+| HU14 | Activar/desactivar multimedia | Baja | ✅ | Música ambiental y campanilla al seleccionar, sintetizadas con Web Audio (sin archivos externos); desactivado por defecto |
 | HU15 | Acceder a diferentes zonas | Baja | ⏳ Pendiente | Una sola sala (alcance de la primera versión) |
 
 ## 3. Wireframes vs. implementación
@@ -43,18 +43,18 @@ Estado del proyecto al cierre de los Sprints 1 (construcción del entorno) y 2 (
 | Wireframe | Estado | Pendiente |
 |-----------|--------|-----------|
 | 1. Bienvenida | ✅ Nombre, descripción, fondo con captura real del showroom, tarjetas con renders de 3 productos de muestra y botón "Ingresar" | — |
-| 2. Escenario principal | ✅ Canvas central, encabezado con nombre, ayuda de teclado/mouse, botón "Salir" | Botón "Reiniciar recorrido" y menú |
+| 2. Escenario principal | ✅ Canvas central, encabezado con nombre, ayuda de teclado/mouse, botones "Reiniciar recorrido", "Configuración" y "Salir" | — |
 | 3. Producto seleccionado | ✅ Escena visible + panel con nombre, imagen, descripción, características y botón cerrar | — |
-| 4. Configuración | ⏳ Pendiente | Opciones de iluminación, sonido, perspectiva y reinicio |
+| 4. Configuración | ✅ Diálogo modal con iluminación (Exhibición / Día / Noche), perspectiva de cámara, sonido y "Reiniciar recorrido"; los cambios se ven al instante | — |
 
 ## 4. Verificación técnica
 
 | Comprobación | Comando | Resultado |
 |--------------|---------|-----------|
 | Lint | `npm run lint` | Sin errores ni advertencias |
-| Pruebas | `npm test` | 20/20 superadas (colisiones, mobiliario, movimiento, integridad de datos e imágenes) |
+| Pruebas | `npm test` | 27/27 superadas (colisiones, mobiliario, movimiento, integridad de datos e imágenes, perspectivas de cámara e iluminación) |
 | Build | `npm run build` | Correcto; bundle dividido en `three`, `r3f` e `index` |
-| Render | Chrome headless (WebGL por software) | Escena, rótulos, texturas, sombras y panel renderizan; sin errores de consola |
+| Render | Chrome headless (WebGL por software) | Escena, rótulos, texturas, sombras, panel, configuración, las tres perspectivas y los tres ambientes renderizan; sin errores de consola |
 
 **Errores corregidos durante el desarrollo**
 
@@ -93,6 +93,12 @@ Ejecutar `npm run dev` y abrir `http://localhost:5173`.
 - [ ] Hacer clic dentro del panel no afecta la escena
 - [ ] Con el panel abierto se puede seguir caminando
 - [ ] En una ventana angosta (≤ 640 px) el panel aparece abajo
+- [ ] "Configuración" abre el diálogo; se cierra con "Listo", ×, Esc o clic fuera
+- [ ] Iluminación Exhibición / Día / Noche cambia el ambiente al instante
+- [ ] Perspectiva Esquina y Vista aérea mueven la cámara con transición suave
+- [ ] En Vista aérea el teclado no mueve la cámara y la ayuda lo indica; arrastrar sí permite mirar
+- [ ] Al activar el sonido se oye la música ambiental; al seleccionar un producto suena una campanilla; al desactivarlo se apaga
+- [ ] "Reiniciar recorrido" cierra el panel y devuelve la cámara a la entrada (también desde la Vista aérea)
 - [ ] La consola del navegador (F12) no muestra errores
 
 ## 6. Evidencias recomendadas (capturas)
@@ -117,5 +123,6 @@ Ejecutar `npm run dev` y abrir `http://localhost:5173`.
 ## 8. Pendiente para siguientes sprints
 
 - **Sprint 3–4 (planificado)**: modelado en Blender, topología y UV unwrapping, texturas PBR y baking, exportación GLB/GLTF, shaders GLSL/TSL, exploración de WebGPU, optimización.
-- **Backlog sin implementar**: HU11 (perspectivas de cámara), HU14 (multimedia), HU15 (zonas), wireframe 4 (configuración), botón "Reiniciar recorrido", HU10 más allá de la selección.
+- **Backlog sin implementar**: HU15 (zonas), HU10 más allá de la selección.
+- **Implementado después del cierre del Sprint 2**: wireframe 4 (configuración), HU11 (perspectivas de cámara), HU14 (sonido) y botón "Reiniciar recorrido".
 - **Renders**: si se modifican los productos (por ejemplo, al integrar los modelos de Blender), hay que regenerar las imágenes de `public/images/`.
