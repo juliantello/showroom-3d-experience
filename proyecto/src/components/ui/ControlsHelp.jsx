@@ -6,18 +6,18 @@ const CLICK_ITEM = { keys: ['Clic'], label: 'en un producto para ver su informac
 
 /**
  * Ayuda de controles (Wireframe 2: "ayudas de teclado/mouse").
- * Con una perspectiva no transitable (vista aérea) se avisa que el
- * teclado está desactivado.
+ * Con una perspectiva no transitable (vista aérea, vista exterior) se avisa
+ * que el teclado está desactivado; viewLabel es el nombre de esa perspectiva.
  * No captura eventos del puntero para no interferir con la escena.
  */
-export default function ControlsHelp({ walkable = true }) {
+export default function ControlsHelp({ walkable = true, viewLabel = 'Esta vista' }) {
   const items = walkable ? [MOVE_ITEM, LOOK_ITEM, CLICK_ITEM] : [LOOK_ITEM, CLICK_ITEM]
 
   return (
     <aside className="controls-help" aria-label="Controles">
       {!walkable && (
         <p className="controls-help__notice">
-          Vista aérea: para caminar elige otra perspectiva en Configuración.
+          {viewLabel}: para caminar elige otra perspectiva en Configuración.
         </p>
       )}
       {items.map((item) => (

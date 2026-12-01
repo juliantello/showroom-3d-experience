@@ -1,0 +1,68 @@
+import { EXTERIOR } from '../config/sceneConfig.js'
+import { CANOPY, ENTRANCE_FRAME, WALLS } from '../data/buildingLayout.js'
+import { PRODUCTS, getPedestal } from '../data/products.js'
+import { COUNTER, SHELVES, SHELF_SIZE } from '../data/storeLayout.js'
+
+/**
+ * Colliders fijos del modo avatar (Sprint 3, H3), generados desde los mismos
+ * datos que dibujan la escena: si se mueve un mueble, su collider lo acompaña.
+ * Funciones puras (sin Rapier) para poder probarlas con node:test.
+ *
+ * Formato:
+ * - cuboid:   { id, shape: 'cuboid', position, halfExtents: [x, y, z], rotationY }
+ * - cylinder: { id, shape: 'cylinder', position, halfHeight, radius }
+ * position es el centro del collider.
+ */
+
+const GROUND_THICKNESS = 0.2
+
+const box = (id, position, size, rotationY = 0) => ({
+  id,
+  shape: 'cuboid',
+  position,
+  halfExtents: size.map((value) => value / 2),
+  rotationY,
+})
+
+/** Suelo único (interior + exterior); su cara superior está en y = 0. */
+const ground = box(
+  'ground',
+  [0, -GROUND_THICKNESS / 2, 0],
+  [EXTERIOR.groundSize, GROUND_THICKNESS, EXTERIOR.groundSize],
+)
+
+const walls = WALLS.map((wall) => box(wall.id, wall.position, wall.size))
+
+const frame = ENTRANCE_FRAME.map((part) => box(part.id, part.position, part.size))
+
+const canopy = box('canopy', CANOPY.position, CANOPY.size)
+
+/** Exhibidores: cilindros con el radio de la base (igual que collision.js). */
+const pedestals = PRODUCTS.map((product) => {
+  const pedestal = getPedestal(product)
+  return {
+    id: `pedestal-${product.id}`,
+    shape: 'cylinder',
+    position: [product.position[0], pedestal.height / 2, product.position[2]],
+    halfHeight: pedestal.height / 2,
+    radius: pedestal.radius * 1.05,
+  }
+})
+
+const counter = box(
+  'counter',
+  [COUNTER.position[0], COUNTER.size.height / 2, COUNTER.position[2]],
+  [COUNTER.size.width, COUNTER.size.height, COUNTER.size.depth],
+  COUNTER.rotationY,
+)
+
+const shelves = SHELVES.map((shelf) =>
+  box(
+    shelf.id,
+    [shelf.position[0], SHELF_SIZE.height / 2, shelf.position[2]],
+    [SHELF_SIZE.width, SHELF_SIZE.height, SHELF_SIZE.depth],
+    shelf.rotationY,
+  ),
+)
+
+export const STATIC_COLLIDERS = [ground, ...walls, ...frame, canopy, ...pedestals, counter, ...shelves]

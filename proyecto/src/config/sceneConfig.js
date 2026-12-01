@@ -89,6 +89,13 @@ export const VIEWPOINTS = {
     target: [0, 0.4, -1.5],
     walkable: false,
   },
+  exterior: {
+    label: 'Vista exterior',
+    description: 'Fachada y entrada de la tienda (solo mirar)',
+    position: [0, 1.9, 13],
+    target: [0, 2.1, 6],
+    walkable: false,
+  },
 }
 
 export const DEFAULT_VIEWPOINT = 'entrance'

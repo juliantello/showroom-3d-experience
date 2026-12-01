@@ -1,8 +1,7 @@
-import { ENTRANCE, EXTERIOR, ROOM } from '../../config/sceneConfig.js'
-import { CANOPY, EXTERIOR_SIGN, FRONT_WALL_Z, SIDEWALK, THRESHOLD } from '../../data/buildingLayout.js'
+import { EXTERIOR } from '../../config/sceneConfig.js'
+import { CANOPY, ENTRANCE_FRAME, EXTERIOR_SIGN, SIDEWALK, THRESHOLD } from '../../data/buildingLayout.js'
 import BrandSign from './store/BrandSign.jsx'
 
-const FRAME = { width: 0.08, depth: ROOM.wallThickness + 0.04 } // perfil del marco de la entrada
 const FRAME_COLOR = '#1b1f27'
 
 /**
@@ -53,21 +52,14 @@ export default function Exterior() {
 
 /** Marco de aluminio oscuro alrededor del hueco (jambas + cabezal). */
 function EntranceFrame() {
-  const jambX = ENTRANCE.width / 2 + FRAME.width / 2 - 0.02 // se solapa 2 cm con la pared
-  const jambHeight = ENTRANCE.height + FRAME.width
-
   return (
-    <group position-z={FRONT_WALL_Z}>
-      {[-jambX, jambX].map((x) => (
-        <mesh key={x} position={[x, jambHeight / 2, 0]} castShadow>
-          <boxGeometry args={[FRAME.width, jambHeight, FRAME.depth]} />
+    <group>
+      {ENTRANCE_FRAME.map((part) => (
+        <mesh key={part.id} position={part.position} castShadow>
+          <boxGeometry args={part.size} />
           <meshStandardMaterial color={FRAME_COLOR} roughness={0.4} metalness={0.6} />
         </mesh>
       ))}
-      <mesh position={[0, ENTRANCE.height + FRAME.width / 2 - 0.02, 0]} castShadow>
-        <boxGeometry args={[ENTRANCE.width + FRAME.width * 2 - 0.04, FRAME.width, FRAME.depth]} />
-        <meshStandardMaterial color={FRAME_COLOR} roughness={0.4} metalness={0.6} />
-      </mesh>
     </group>
   )
 }

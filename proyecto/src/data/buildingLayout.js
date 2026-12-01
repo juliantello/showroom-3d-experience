@@ -54,6 +54,28 @@ export const THRESHOLD = {
   size: [ENTRANCE.width, 0.012, t],
 }
 
+/**
+ * Marco de aluminio de la entrada: dos jambas y un cabezal (cajas).
+ * Las jambas se solapan 2 cm con la pared y sobresalen 2 cm por cada cara.
+ */
+const FRAME_PROFILE = 0.08
+const FRAME_DEPTH = t + 0.04
+const jambX = ENTRANCE.width / 2 + FRAME_PROFILE / 2 - 0.02
+const jambHeight = ENTRANCE.height + FRAME_PROFILE
+
+export const ENTRANCE_FRAME = [
+  { id: 'frame-left', position: [-jambX, jambHeight / 2, FRONT_WALL_Z], size: [FRAME_PROFILE, jambHeight, FRAME_DEPTH] },
+  { id: 'frame-right', position: [jambX, jambHeight / 2, FRONT_WALL_Z], size: [FRAME_PROFILE, jambHeight, FRAME_DEPTH] },
+  {
+    id: 'frame-head',
+    position: [0, ENTRANCE.height + FRAME_PROFILE / 2 - 0.02, FRONT_WALL_Z],
+    size: [ENTRANCE.width + FRAME_PROFILE * 2 - 0.04, FRAME_PROFILE, FRAME_DEPTH],
+  },
+]
+
+/** Ancho realmente libre de la entrada (entre las jambas). */
+export const ENTRANCE_CLEAR_WIDTH = 2 * (jambX - FRAME_PROFILE / 2)
+
 /** Marquesina sobre la entrada (sobresale de la fachada). */
 export const CANOPY = {
   position: [0, ENTRANCE.height + 0.45, FACADE_Z + 0.5],

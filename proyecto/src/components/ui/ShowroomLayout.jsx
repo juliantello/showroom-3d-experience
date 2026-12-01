@@ -98,7 +98,7 @@ export default function ShowroomLayout({ onExit }) {
           mode={settings.mode}
           controlsEnabled={controlsEnabled}
         />
-        <ControlsHelp walkable={viewpoint.walkable} />
+        <ControlsHelp walkable={viewpoint.walkable} viewLabel={viewpoint.label} />
         <ProductPanel product={selectedProduct} onClose={clearSelection} />
       </main>
 

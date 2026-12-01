@@ -5,6 +5,7 @@ import {
   CAMERA,
   DEFAULT_LIGHTING,
   DEFAULT_VIEWPOINT,
+  EXTERIOR,
   LIGHTING_PRESETS,
   NAVIGATION,
   ROOM,
@@ -47,11 +48,20 @@ test('los puntos de vista transitables están en zona libre a la altura de los o
   }
 })
 
-test('todos los puntos de vista quedan dentro de la sala y bajo el techo', () => {
+// Los puntos de vista interiores quedan dentro de la sala y bajo el techo.
+// Desde el H2 puede haber vistas exteriores de solo mirar (no transitables):
+// deben estar sobre el suelo exterior y no dentro del edificio.
+test('los puntos de vista quedan dentro de la sala o, si son exteriores, sobre el suelo exterior', () => {
   for (const viewpoint of Object.values(VIEWPOINTS)) {
     const [x, y, z] = viewpoint.position
-    assert.ok(Math.abs(x) < ROOM.width / 2 && Math.abs(z) < ROOM.depth / 2, viewpoint.label)
-    assert.ok(y > 0 && y < ROOM.height, viewpoint.label)
+    const inside = Math.abs(x) < ROOM.width / 2 && Math.abs(z) < ROOM.depth / 2
+    if (inside) {
+      assert.ok(y > 0 && y < ROOM.height, viewpoint.label)
+    } else {
+      assert.equal(viewpoint.walkable, false, `${viewpoint.label}: una vista exterior no puede ser transitable`)
+      assert.ok(Math.abs(x) < EXTERIOR.groundSize / 2 && Math.abs(z) < EXTERIOR.groundSize / 2, viewpoint.label)
+      assert.ok(y > 0, viewpoint.label)
+    }
     assert.ok(Math.abs(lookAngles(viewpoint.position, viewpoint.target).pitch) <= NAVIGATION.pitchLimit)
   }
 })
