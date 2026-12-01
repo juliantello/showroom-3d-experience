@@ -10,6 +10,22 @@ export const ROOM = {
   wallThickness: 0.2,
 }
 
+/**
+ * Hueco de la entrada en la pared frontal (z = +ROOM.depth / 2), centrado en x = 0.
+ * Lo ocupará la puerta corrediza de dos hojas (Sprint 3, H7).
+ */
+export const ENTRANCE = {
+  width: 2.4,
+  height: 2.6,
+}
+
+/** Zona exterior frente a la fachada (Sprint 3, H2). */
+export const EXTERIOR = {
+  groundSize: 60, // lado del suelo exterior; sus bordes se pierden en el fondo oscuro
+  sidewalkDepth: 4.5, // acera desde la fachada hacia +Z
+  sidewalkWidth: ROOM.width + 4,
+}
+
 export const CAMERA = {
   position: [0, 1.7, 5.2], // altura aproximada de los ojos; atrás para ver ambas filas
   target: [0, 1.1, -2], // centro de la zona de exhibición
@@ -76,6 +92,18 @@ export const VIEWPOINTS = {
 }
 
 export const DEFAULT_VIEWPOINT = 'entrance'
+
+/**
+ * Modos de recorrido. Solo un modo controla la cámara a la vez.
+ * - free: navegación en primera persona de los Sprint 1 y 2 (PlayerControls).
+ * - avatar: recorrido en tercera persona (Sprint 3, en construcción).
+ */
+export const EXPERIENCE_MODES = {
+  free: 'free',
+  avatar: 'avatar',
+}
+
+export const DEFAULT_MODE = EXPERIENCE_MODES.free
 
 /** Duración (s) de la transición suave entre puntos de vista. */
 export const VIEW_TRANSITION_DURATION = 1.1

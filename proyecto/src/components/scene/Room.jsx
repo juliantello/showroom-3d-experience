@@ -1,5 +1,6 @@
 import { ROOM } from '../../config/sceneConfig.js'
 import { PRODUCTS } from '../../data/products.js'
+import { WALLS } from '../../data/buildingLayout.js'
 import { createFloorTextures } from '../../utils/proceduralTextures.js'
 import { useDisposableTexture } from '../../hooks/useDisposableTexture.js'
 
@@ -11,6 +12,8 @@ const makeFloorTextures = () => createFloorTextures({ tilesX: width, tilesZ: dep
 /**
  * Sala principal: piso, cuatro paredes, techo, paneles de luz y franja LED.
  * Las paredes son cajas (no planos) y coinciden con los límites de navegación.
+ * Sus medidas vienen de data/buildingLayout.js: la pared frontal tiene el
+ * hueco de la entrada (dos tramos laterales y un dintel).
  * Solo reciben sombras; no las proyectan para no oscurecer el interior.
  */
 export default function Room() {
@@ -19,10 +22,9 @@ export default function Room() {
       <Floor />
 
       {/* Paredes: acabado mate claro */}
-      <Wall position={[0, height / 2, -depth / 2]} size={[width, height, t]} />
-      <Wall position={[0, height / 2, depth / 2]} size={[width, height, t]} />
-      <Wall position={[-width / 2, height / 2, 0]} size={[t, height, depth]} />
-      <Wall position={[width / 2, height / 2, 0]} size={[t, height, depth]} />
+      {WALLS.map((wall) => (
+        <Wall key={wall.id} position={wall.position} size={wall.size} />
+      ))}
 
       {/* Techo: su cara mira hacia abajo y no recibe la luz principal,
           por eso tiene una leve emisión para no verse negro. */}

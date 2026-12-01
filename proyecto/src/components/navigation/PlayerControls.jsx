@@ -22,10 +22,12 @@ const move = new THREE.Vector3()
  *   de vista indicado (perspectivas y "Reiniciar recorrido"). Durante el
  *   viaje se ignora la entrada del usuario. Si el punto de vista no es
  *   `walkable` (vista aérea), el teclado no mueve la cámara.
+ * - inputEnabled: si es false (interfaz HTML con el foco, p. ej. Configuración),
+ *   el teclado no mueve la cámara.
  */
-export default function PlayerControls({ viewpoint, resetToken = 0 }) {
+export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled = true }) {
   const domElement = useThree((state) => state.gl.domElement)
-  const keys = useKeyboardControls()
+  const keys = useKeyboardControls(inputEnabled)
   const drag = useMouseDrag(domElement)
   const look = useRef(null)
   const pendingView = useRef(null)

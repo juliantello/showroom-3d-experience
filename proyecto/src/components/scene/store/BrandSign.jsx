@@ -7,13 +7,17 @@ const SIGN_TEXT = { title: 'Showroom 3D', subtitle: 'Tech Experience' }
 const makeSignTexture = () => createBrandSignTexture(SIGN_TEXT)
 
 /**
- * Letrero luminoso de la tienda en la pared del fondo.
+ * Letrero luminoso de la tienda. Por defecto, en la pared del fondo (BRAND_SIGN);
+ * position / width / height permiten reutilizarlo en la fachada.
  * Panel oscuro de soporte + texto con MeshBasicMaterial (no le afecta la
  * iluminación, por eso parece emitir luz) y toneMapped=false para un blanco intenso.
  */
-export default function BrandSign() {
+export default function BrandSign({
+  position = BRAND_SIGN.position,
+  width = BRAND_SIGN.width,
+  height = BRAND_SIGN.height,
+}) {
   const texture = useDisposableTexture(makeSignTexture)
-  const { position, width, height } = BRAND_SIGN
 
   return (
     <group position={position} name={`Letrero ${APP_INFO.title}`}>

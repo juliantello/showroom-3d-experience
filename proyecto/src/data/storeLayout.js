@@ -1,4 +1,5 @@
 import { ROOM } from '../config/sceneConfig.js'
+import { FRONT_SIDE_CENTER_X } from './buildingLayout.js'
 
 /**
  * Distribución del mobiliario y la ambientación de la tienda.
@@ -55,7 +56,8 @@ export const AD_SCREENS = [
     productId: 'phone',
     tagline: 'Todo en la palma de tu mano',
     colors: ['#3a1c8c', '#c2408f'],
-    position: [0, 2.1, WALL_Z - AD_SCREEN_SIZE.depth / 2],
+    // Tramo izquierdo de la pared frontal: el centro queda libre para la entrada.
+    position: [-FRONT_SIDE_CENTER_X, 2.1, WALL_Z - AD_SCREEN_SIZE.depth / 2],
     rotationY: Math.PI,
   },
 ]

@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react'
 import { APP_INFO } from '../../data/appInfo.js'
 import { findProductById } from '../../data/products.js'
-import { DEFAULT_LIGHTING, DEFAULT_VIEWPOINT, VIEWPOINTS } from '../../config/sceneConfig.js'
+import { DEFAULT_LIGHTING, DEFAULT_MODE, DEFAULT_VIEWPOINT, VIEWPOINTS } from '../../config/sceneConfig.js'
 import { useShowroomSound } from '../../hooks/useShowroomSound.js'
+import { useActionKeys } from '../../hooks/useActionKeys.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
 import ControlsHelp from './ControlsHelp.jsx'
 import ProductPanel from './ProductPanel.jsx'
@@ -13,6 +14,7 @@ const DEFAULT_SETTINGS = {
   lighting: DEFAULT_LIGHTING,
   viewpoint: DEFAULT_VIEWPOINT,
   sound: false, // los navegadores no permiten audio sin un gesto del usuario
+  mode: DEFAULT_MODE, // modo de recorrido (ver sceneConfig.EXPERIENCE_MODES)
 }
 
 /**
@@ -35,8 +37,14 @@ export default function ShowroomLayout({ onExit }) {
   const selectedProduct = findProductById(selectedId)
   const viewpoint = VIEWPOINTS[settings.viewpoint]
   const playChime = useShowroomSound(settings.sound)
+  // Con el diálogo de Configuración abierto, el teclado pertenece a la
+  // interfaz HTML: la escena no se mueve ni procesa teclas de acción.
+  const controlsEnabled = !settingsOpen
 
   const clearSelection = useCallback(() => setSelectedId(null), [])
+
+  // Esc cierra el panel del producto.
+  useActionKeys({ cancel: clearSelection }, controlsEnabled)
 
   const selectProduct = useCallback(
     (id) => {
@@ -87,6 +95,8 @@ export default function ShowroomLayout({ onExit }) {
           viewpoint={viewpoint}
           resetToken={resetToken}
           lighting={settings.lighting}
+          mode={settings.mode}
+          controlsEnabled={controlsEnabled}
         />
         <ControlsHelp walkable={viewpoint.walkable} />
         <ProductPanel product={selectedProduct} onClose={clearSelection} />

@@ -1,7 +1,9 @@
 import { Environment, Lightformer } from '@react-three/drei'
-import { DEFAULT_LIGHTING, LIGHTING_PRESETS, ROOM } from '../../config/sceneConfig.js'
+import { DEFAULT_LIGHTING, EXTERIOR, LIGHTING_PRESETS, ROOM } from '../../config/sceneConfig.js'
 
-const SHADOW_EXTENT = Math.max(ROOM.width, ROOM.depth) / 2 + 1
+// Cubre la sala y la acera exterior (H2). Al ampliar el área, cada texel del
+// mapa de sombras abarca más superficie: las sombras son algo menos nítidas.
+const SHADOW_EXTENT = Math.max(ROOM.width / 2, ROOM.depth / 2 + EXTERIOR.sidewalkDepth) + 1
 
 /**
  * Iluminación del showroom.

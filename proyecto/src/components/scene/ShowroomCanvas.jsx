@@ -12,6 +12,7 @@ import Experience from './Experience.jsx'
  *   arrastrar para mirar no deselecciona.
  * - viewpoint / resetToken / lighting: opciones de Configuración que se
  *   reenvían a la escena.
+ * - mode / controlsEnabled: modo de recorrido y bloqueo del teclado (ver Experience).
  */
 export default function ShowroomCanvas({
   selectedId,
@@ -20,6 +21,8 @@ export default function ShowroomCanvas({
   viewpoint,
   resetToken,
   lighting,
+  mode,
+  controlsEnabled,
 }) {
   return (
     <Canvas shadows="percentage" dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={onClearSelection}>
@@ -31,6 +34,8 @@ export default function ShowroomCanvas({
           viewpoint={viewpoint}
           resetToken={resetToken}
           lighting={lighting}
+          mode={mode}
+          controlsEnabled={controlsEnabled}
         />
       </Suspense>
     </Canvas>
