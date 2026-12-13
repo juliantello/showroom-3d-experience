@@ -7,7 +7,9 @@ import Exterior from './Exterior.jsx'
 import ProductDisplay from './ProductDisplay.jsx'
 import StoreDecor from './store/StoreDecor.jsx'
 import AutomaticDoor from './door/AutomaticDoor.jsx'
-import { PRODUCTS } from '../../data/products.js'
+import ProductProximity from '../avatar/ProductProximity.jsx'
+import InspectionCamera from '../camera/InspectionCamera.jsx'
+import { findProductById, PRODUCTS } from '../../data/products.js'
 import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
 import { PHYSICS_DEBUG } from '../../config/debug.js'
 import { createDoorState } from '../../utils/automaticDoor.js'
@@ -35,6 +37,17 @@ const DoorColliders = lazy(() => import('../physics/DoorColliders.jsx'))
  * Puerta automática (H7): la parte visible está siempre montada; en el modo
  * avatar la abre el sensor de Rapier (DoorColliders, que también mueve los
  * colliders de las hojas) y en Vista libre, la cercanía de la cámara.
+ *
+ * Interacción (H8): en el modo avatar, ProductProximity avisa con
+ * onNearbyChange qué producto está al alcance; movementLocked detiene al
+ * avatar mientras el panel del producto está abierto.
+ *
+ * Respuesta animada (H9): en el modo avatar, cada selección (selectionToken)
+ * hace que el producto seleccionado reproduzca su reacción; en Vista libre se
+ * conserva el giro de los Sprint 1-2.
+ *
+ * Inspección (H10): con inspectedId, InspectionCamera toma la cámara (cameraLock)
+ * y la hace orbitar alrededor del producto; el producto deja de girar.
  */
 export default function Experience({
   selectedId,
@@ -44,6 +57,10 @@ export default function Experience({
   lighting,
   mode = DEFAULT_MODE,
   controlsEnabled = true,
+  movementLocked = false,
+  onNearbyChange,
+  selectionToken = 0,
+  inspectedId = null,
 }) {
   const isAvatarMode = mode === EXPERIENCE_MODES.avatar
   const physicsEnabled = isAvatarMode || PHYSICS_DEBUG
@@ -53,6 +70,8 @@ export default function Experience({
   const [previousMode, setPreviousMode] = useState(mode)
   const [modeChanged, setModeChanged] = useState(false)
   const doorState = useRef(createDoorState())
+  const avatarPosition = useRef(null)
+  const cameraLock = useRef(false)
   if (mode !== previousMode) {
     setPreviousMode(mode)
     setModeChanged(true)
@@ -67,8 +86,10 @@ export default function Experience({
           resetToken={resetToken}
           inputEnabled={controlsEnabled}
           travelOnMount={modeChanged}
+          cameraLock={cameraLock}
         />
       )}
+      <InspectionCamera product={findProductById(inspectedId)} lock={cameraLock} inputEnabled={controlsEnabled} />
       <Lights preset={lighting} />
       <Room />
       <Exterior />
@@ -76,8 +97,17 @@ export default function Experience({
       {physicsEnabled && (
         <Suspense fallback={null}>
           <PhysicsLayer debug={PHYSICS_DEBUG}>
-            {isAvatarMode && <AvatarController inputEnabled={controlsEnabled} resetToken={resetToken} />}
+            {isAvatarMode && (
+              <AvatarController
+                inputEnabled={controlsEnabled}
+                movementLocked={movementLocked}
+                resetToken={resetToken}
+                positionRef={avatarPosition}
+                cameraLock={cameraLock}
+              />
+            )}
             {isAvatarMode && <DoorColliders state={doorState} />}
+            {isAvatarMode && <ProductProximity positionRef={avatarPosition} onChange={onNearbyChange} />}
           </PhysicsLayer>
         </Suspense>
       )}
@@ -89,6 +119,8 @@ export default function Experience({
           isSelected={product.id === selectedId}
           onSelect={onSelect}
           animationPhase={index * 2.1}
+          spinOnSelect={!isAvatarMode && !inspectedId}
+          reactionToken={isAvatarMode && product.id === selectedId ? selectionToken : 0}
         />
       ))}
     </>

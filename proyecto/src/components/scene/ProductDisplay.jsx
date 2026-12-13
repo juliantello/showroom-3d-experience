@@ -19,8 +19,20 @@ const CLICK_DRAG_TOLERANCE = 4
  * SHOW_PRODUCT_LABELS).
  * Gestiona la interacción (HU05): hover (cursor y resaltado) y clic (selección).
  * Los eventos son de React Three Fiber, que hace el raycasting internamente.
+ *
+ * Respuesta a la selección:
+ * - spinOnSelect (Vista libre, Sprint 1-2): el producto gira mientras está seleccionado.
+ * - reactionToken (modo avatar, H9): al cambiar a un valor positivo el modelo
+ *   reproduce su respuesta animada propia (ver components/products/).
  */
-export default function ProductDisplay({ product, isSelected, onSelect, animationPhase = 0 }) {
+export default function ProductDisplay({
+  product,
+  isSelected,
+  onSelect,
+  animationPhase = 0,
+  spinOnSelect = true,
+  reactionToken = 0,
+}) {
   const ProductModel = PRODUCT_COMPONENTS[product.type]
   const pedestal = getPedestal(product)
   const [hovered, setHovered] = useState(false)
@@ -56,8 +68,8 @@ export default function ProductDisplay({ product, isSelected, onSelect, animatio
       <Pedestal radius={pedestal.radius} height={pedestal.height} highlight={highlight} />
 
       <group position-y={pedestal.height}>
-        <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected} phase={animationPhase}>
-          {ProductModel && <ProductModel />}
+        <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected && spinOnSelect} phase={animationPhase}>
+          {ProductModel && <ProductModel reactionToken={reactionToken} />}
         </AnimatedProduct>
       </group>
 

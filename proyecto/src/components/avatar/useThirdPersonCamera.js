@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { useRapier } from '@react-three/rapier'
 import { NAVIGATION, THIRD_PERSON } from '../../config/sceneConfig.js'
 import { useMouseDrag } from '../../hooks/useMouseDrag.js'
+import { castCameraSphere } from '../../physics/cameraCast.js'
 import {
   applyOrbitDrag,
   avatarOpacity,
@@ -11,11 +12,6 @@ import {
   resolveCameraDistance,
   smoothCameraDistance,
 } from '../../utils/thirdPersonCamera.js'
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 }
-// En rapier3d-compat 0.12, castShape no aplica EXCLUDE_SENSORS (comprobado con un
-// sensor de prueba): se filtran también con un predicado.
-const isSolid = (collider) => !collider.isSensor()
 
 const initialOrbit = () => ({
   yaw: THIRD_PERSON.initialYaw,
@@ -35,6 +31,8 @@ const initialOrbit = () => ({
  *   obstáculo. Se ignoran los sensores y la cápsula del propio avatar.
  * - Suavizado asimétrico: acercarse es inmediato, alejarse es gradual.
  *
+ * discardInput(): descarta el arrastre acumulado (mientras otra cámara, la de
+ * inspección del H10, tiene el control), así al volver no hay saltos.
  * update(camera, feet, delta, avatarCollider) coloca la cámara y devuelve la
  * opacidad que debe tener el avatar (semitransparente si la cámara está cerca).
  * orbit.current.yaw orienta el movimiento (W = hacia donde mira la cámara).
@@ -67,20 +65,8 @@ export function useThirdPersonCamera(inputEnabled = true) {
 
       const target = { x: feet.x, y: feet.y + THIRD_PERSON.targetHeight, z: feet.z }
       const direction = orbitDirection(o.yaw, o.pitch)
-      const hit = world.castShape(
-        target,
-        IDENTITY,
-        direction,
-        ball,
-        THIRD_PERSON.distance,
-        true,
-        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-        undefined,
-        avatarCollider,
-        undefined,
-        isSolid,
-      )
-      const allowed = resolveCameraDistance(THIRD_PERSON.distance, hit ? hit.toi : null, THIRD_PERSON.minDistance)
+      const hitDistance = castCameraSphere(world, rapier, ball, target, direction, THIRD_PERSON.distance, avatarCollider)
+      const allowed = resolveCameraDistance(THIRD_PERSON.distance, hitDistance, THIRD_PERSON.minDistance)
       o.distance = o.ready ? smoothCameraDistance(o.distance, allowed, THIRD_PERSON.releaseDamping, delta) : allowed
       o.ready = true
 
@@ -92,5 +78,10 @@ export function useThirdPersonCamera(inputEnabled = true) {
     [world, rapier, ball, drag],
   )
 
-  return { orbit, reset, update }
+  const discardInput = useCallback(() => {
+    drag.current.dx = 0
+    drag.current.dy = 0
+  }, [drag])
+
+  return { orbit, reset, update, discardInput }
 }

@@ -11,6 +11,9 @@ import { PEDESTALS } from '../config/sceneConfig.js'
  * - featured (opcional): se muestra como muestra en la pantalla de bienvenida.
  * - image: render del propio modelo 3D (ruta relativa a /public), usado en
  *   la pantalla de bienvenida y en el panel informativo.
+ * - inspect: inspección del producto (H10, HU27). focus = altura del punto que se
+ *   mira sobre el exhibidor (≈ mitad del producto); distance = distancia inicial de la
+ *   órbita (el zoom la deja entre INSPECTION.zoomRange × distance).
  * - description / features: contenido del panel informativo (HU06).
  *   Son datos de demostración, no especificaciones de productos reales.
  */
@@ -25,6 +28,7 @@ export const PRODUCTS = [
     pedestal: 'standard',
     featured: true,
     image: 'images/products/laptop.png',
+    inspect: { focus: 0.28, distance: 1.6 },
     description:
       'Portátil ultradelgado con chasis de aluminio, pensado para trabajo creativo y productividad en movilidad.',
     features: [
@@ -43,6 +47,7 @@ export const PRODUCTS = [
     pedestal: 'standard',
     featured: true,
     image: 'images/products/phone.png',
+    inspect: { focus: 0.32, distance: 1.2 },
     description:
       'Smartphone con acabado en vidrio brillante y pantalla de bordes reducidos para una experiencia inmersiva.',
     features: [
@@ -61,6 +66,7 @@ export const PRODUCTS = [
     pedestal: 'standard',
     featured: true,
     image: 'images/products/headphones.png',
+    inspect: { focus: 0.4, distance: 1.4 },
     description:
       'Audífonos de diadema con cancelación de ruido, almohadillas acolchadas y acabado mate.',
     features: [
@@ -80,6 +86,7 @@ export const PRODUCTS = [
     rotationY: 0.45,
     pedestal: 'compact',
     image: 'images/products/tablet.png',
+    inspect: { focus: 0.23, distance: 1.3 },
     description:
       'Tablet de cuerpo de aluminio con pantalla amplia y lápiz digital, ideal para dibujar, tomar notas y ver contenido.',
     features: [
@@ -98,6 +105,7 @@ export const PRODUCTS = [
     pedestal: 'compact',
     labelOffset: 0.5,
     image: 'images/products/camera.png',
+    inspect: { focus: 0.16, distance: 1.0 },
     description:
       'Cámara sin espejo con cuerpo compacto, empuñadura ergonómica y objetivo intercambiable para fotografía y video.',
     features: [
@@ -116,6 +124,7 @@ export const PRODUCTS = [
     pedestal: 'compact',
     labelOffset: 0.78, // el reloj exhibido de pie es más alto
     image: 'images/products/smartwatch.png',
+    inspect: { focus: 0.12, distance: 0.75 },
     description:
       'Reloj inteligente con caja de aluminio y correa de silicona que registra actividad física, ritmo cardíaco y notificaciones.',
     features: [

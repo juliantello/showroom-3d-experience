@@ -5,8 +5,10 @@ import './ProductPanel.css'
  * Panel informativo del producto seleccionado (Wireframe 3 / HU06).
  * Es HTML normal superpuesto al Canvas: sus clics no llegan a la escena,
  * porque R3F escucha eventos solo en el contenedor del Canvas.
+ * closeHint (opcional): recordatorio de las teclas para cerrar (H8).
+ * inspecting / onToggleInspection (opcional): botón «Inspeccionar» (H10, HU27).
  */
-export default function ProductPanel({ product, onClose }) {
+export default function ProductPanel({ product, onClose, closeHint, inspecting = false, onToggleInspection }) {
   if (!product) return null
 
   return (
@@ -46,6 +48,20 @@ export default function ProductPanel({ product, onClose }) {
           <li key={feature}>{feature}</li>
         ))}
       </ul>
+
+      {onToggleInspection && (
+        <button
+          type="button"
+          className={`btn ${inspecting ? 'btn--ghost' : 'btn--primary'} product-panel__inspect`}
+          onClick={onToggleInspection}
+          aria-pressed={inspecting}
+        >
+          {inspecting ? 'Volver al recorrido' : 'Inspeccionar'}
+          <kbd className="product-panel__inspect-key">I</kbd>
+        </button>
+      )}
+
+      {closeHint && <p className="product-panel__hint">{closeHint}</p>}
     </aside>
   )
 }

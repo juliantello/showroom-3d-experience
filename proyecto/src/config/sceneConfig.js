@@ -243,3 +243,39 @@ export const DOOR_TIMING = {
   closeDuration: 1.4,
   holdOpen: 1.0,
 }
+
+/**
+ * Interacción con productos en el modo avatar (Sprint 4, H8, HU23-HU24).
+ * Distancias horizontales en metros, medidas desde el centro del exhibidor.
+ * - reach: alcance más allá del borde del exhibidor (exhibidor estándar de 0,6 m
+ *   de radio → 1,6 m desde el centro; compacto → 1,45 m).
+ * - releaseMargin: histéresis; el producto activo se conserva hasta reach +
+ *   releaseMargin, para que el aviso no parpadee en el borde.
+ * - switchMargin: otro producto solo reemplaza al activo si está al menos esta
+ *   distancia más cerca (evita alternar entre dos casi equidistantes).
+ */
+export const INTERACTION = {
+  reach: 1.0,
+  releaseMargin: 0.25,
+  switchMargin: 0.15,
+}
+
+/**
+ * Inspección del producto (Sprint 4, H10, HU27): la cámara orbita alrededor del
+ * producto seleccionado. Ángulos en radianes, misma convención que THIRD_PERSON.
+ * - transition: duración (s) de la ida y la vuelta de la cámara.
+ * - initialPitch / minPitch / maxPitch: inclinación; la mínima es horizontal, así
+ *   la cámara nunca baja del punto que mira (ni atraviesa exhibidor o mostrador).
+ * - zoomRange: [mínimo, máximo] como múltiplos de product.inspect.distance.
+ * - zoomSensitivity: cambio de distancia por unidad de rueda (exponencial).
+ * - avatarOpacity: el avatar se vuelve semitransparente para no tapar el producto.
+ */
+export const INSPECTION = {
+  transition: 0.8,
+  initialPitch: 0.3,
+  minPitch: 0,
+  maxPitch: 1.25,
+  zoomRange: [0.6, 1.6],
+  zoomSensitivity: 0.0015,
+  avatarOpacity: 0.25,
+}

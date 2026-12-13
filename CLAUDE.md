@@ -38,14 +38,18 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H1–H2 | Exterior, fachada con hueco de entrada, acera, vista exterior | Hecho (commit `55c6e5a`) |
 | H3 | Rapier + colliders fijos generados desde datos, `?fisica` | Hecho (commit `6d5d151`) |
 | H4 | Avatar provisional (cápsula), movimiento cinemático, cámara de seguimiento provisional, selector de modo | Hecho (commit `2f3c265`); falta prueba manual en navegador |
-| M1 | Pipeline de modelado con el portátil: script bpy → topología → UV → PBR → bake → GLB → `useGLTF` | Implementado y probado por el usuario ("se ve bien"); **sin commit** |
-| M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | **Implementado, sin commit**; falta prueba manual |
-| M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
-| M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
-| H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | **Implementado, sin commit**; falta prueba manual |
-| H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | Paso 1 con commit; **paso 2 implementado, sin commit**; falta prueba manual completa |
-| H7 | Puerta corrediza automática (dos hojas de vidrio, vinilo con el nombre, se abre también en Vista libre por cercanía de la cámara) + letrero interno y TV informativos modelados en Blender. Dos pasos: 1) modelos + renders, 2) lógica, sensor, colliders e integración | Paso 1 con commit; **paso 2 implementado, sin commit**; falta prueba manual |
-| H8–H12 | Sprint 4: proximidad, tecla E, panel, animaciones por producto, inspección, optimización y presentación (HU23–HU29) | Pendiente — concretar el plan con el usuario |
+| M1 | Pipeline de modelado con el portátil: script bpy → topología → UV → PBR → bake → GLB → `useGLTF` | Hecho y probado por el usuario (commit `e652b9b`) |
+| M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | Hecho (commit `e652b9b`); falta prueba manual |
+| M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | Hecho (commit `654432b`); falta prueba manual |
+| M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | Hecho (commit `ea1afda`); falta prueba manual |
+| H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | Hecho (commit `8fd2559`); falta prueba manual |
+| H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `6adfc32` y `c2d3ff3`); falta prueba manual completa |
+| H7 | Puerta corrediza automática (dos hojas de vidrio, vinilo con el nombre, se abre también en Vista libre por cercanía de la cámara) + letrero interno y TV informativos modelados en Blender. Dos pasos: 1) modelos + renders, 2) lógica, sensor, colliders e integración | Hecho (commit `ac556e8`, pasos 1 y 2); falta prueba manual |
+| H8 | Proximidad + «Presiona E para interactuar» + E abre/cierra el panel; avatar quieto con el panel abierto (HU23–HU25) | **Implementado, sin commit**; verificado en Chrome headless |
+| H9 | Respuesta animada propia de cada producto (HU26) + correcciones: colisión de cámara con Rapier 0.19 (H5) y collider del cabezal de la puerta (H7) | **Implementado, sin commit**; verificado en Chrome headless |
+| H10 | Inspección del producto (HU27): órbita alrededor del producto, zoom limitado, botón «Inspeccionar» + tecla I, Esc/I vuelven a la pose exacta del recorrido | **Implementado, sin commit**; verificado en Chrome headless |
+| H11 | Optimización medida y documentada (HU28) | Pendiente |
+| H12 | Presentación final: documento de entrega, capturas, guion de video (HU29) | Pendiente |
 
 ## Estado actual (actualizar al cerrar cada hito)
 
@@ -89,8 +93,11 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 - H5 (2026-12-13): `utils/thirdPersonCamera.js` (funciones puras), `components/avatar/useThirdPersonCamera.js`
   (arrastre + `world.castShape` con esfera de 0,2 m; acercarse inmediato, alejarse suave; avatar semitransparente
   si la cámara está cerca), `THIRD_PERSON` en `sceneConfig.js` (reemplaza `AVATAR.camera*`), collider `ceiling`.
-  OJO: en rapier3d-compat 0.12 `castShape` ignora `EXCLUDE_SENSORS`; se filtra con predicado `!isSensor()`
-  (verificado en Node con los colliders reales). Sin recentrado automático (con movimiento relativo a la cámara
+  OJO (corregido en el H9): hay DOS Rapier instaladas. El navegador usa la de `@react-three/rapier` (0.19.2, firma
+  `castShape(..., shape, targetDistance, maxToi, ...)` y resultado `time_of_impact`); la raíz de `node_modules` tiene la
+  0.12 (otra dependencia), que es la que se cargó al "verificar en Node". Hasta el H9 la colisión de cámara NUNCA
+  funcionó en el navegador. Ahora la llamada está en `physics/cameraCast.js` y `tests/cameraCast.test.js` la prueba
+  con la 0.19 resuelta desde `@react-three/rapier`. Los sensores se filtran también con el predicado `!isSensor()`. Sin recentrado automático (con movimiento relativo a la cámara
   haría caminar en círculos al usar A/D). Pruebas `tests/thirdPersonCamera.test.js`. `npm test` 120/120.
 - H6 paso 1 (2026-12-13): `blender/avatar.py` → `public/models/avatar.glb` (778 KB, 27 896 triángulos, 7 primitivas,
   esqueleto `game_engine` de 53 huesos, 1,77 m, frente −Z). Requiere MPFB2 2.0.18 + `makehuman_system_assets_cc0`
@@ -122,8 +129,49 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   anterior como respaldo. Pruebas `tests/door.test.js`. `npm test` 152/152, lint y build OK. Verificado en Chrome
   headless: abre al acercarse el avatar, lo deja pasar, se cierra y se reabre desde dentro; en Vista libre abre y cierra
   según la cámara; GLB 200 sin errores.
-- Siguiente paso: prueba manual del H7 (y de M1–M4, H4–H6) en el navegador; después concretar con el usuario el plan
-  del Sprint 4 (H8–H12) y esperar aprobación.
+- Revisión 2026-12-13 frente al documento maestro: Sprint 3 (HU16–HU22) cubierto en código; todo con commit hasta
+  `ac556e8` y subido a `origin/sprint-3`. Con `npm ci` y Node 20: `npm test` 152/152, lint y build OK.
+  OJO en este equipo: el Node por defecto es 16.14 (no tiene `node --test`); anteponer
+  `C:\laragon\bin\nodejs\node-v20.9.0-win-x64` al PATH.
+- H8 (2026-12-13, aprobado con: avatar quieto con el panel abierto, alcance ≈1,6 m): `utils/productProximity.js` (puro:
+  `buildInteractionZones`, `findInteractionTarget` con histéresis `releaseMargin` y `switchMargin`, desempate por id;
+  `interactAction`: con panel abierto E cierra, si no abre el cercano), `INTERACTION` en `sceneConfig.js` (alcance =
+  radio del exhibidor + 1 m). Distancia en `useFrame` en vez de sensores de Rapier (6 productos, determinista, nunca
+  bloquea). `components/avatar/ProductProximity.jsx` (avisa solo al cambiar), `AvatarController` publica `positionRef`
+  y acepta `movementLocked` (la cámara sigue orbitando), `ui/InteractionPrompt.jsx`, `ProductPanel` con `closeHint`,
+  `ControlsHelp` con la E. La E solo actúa en modo avatar; en Vista libre sigue el clic. `useActionKeys` actualiza los
+  manejadores en `useLayoutEffect` (con `useEffect` una E justo tras salir del alcance usaba el `nearbyId` anterior:
+  detectado en la prueba de navegador). Pruebas `tests/proximity.test.js`. `npm test` 160/160, lint y build OK.
+  Verificado en Chrome headless (CDP, dos ejecuciones): aviso al llegar a la cámara, E abre, el avatar no se mueve con
+  S, E y Esc cierran, al alejarse desaparece el aviso y E no abre nada; sin errores de consola.
+- H9 (2026-12-13, aprobado: seis animaciones): `utils/productReactions.js` (puro: `REACTIONS` con `duration` y
+  `pose(t)`, reposo en t = 0 y t = 1; `smooth`, `ramp`, `plateau`, `reactionAt`), `components/products/useProductReaction.js`
+  (hook: el cambio de token se marca en un efecto y el siguiente frame arranca la reacción; `restNode`, `poseNode`
+  con pivote, `boxIn`, `screenGlow`, `decoration`). Cada producto (`Laptop`…`Headphones.jsx`) tiene un `setup(model)`:
+  portátil = tapa sobre la bisagra + pantalla atenuada/encendida; teléfono = sube 0,10 m y da una vuelta; tableta = el
+  lápiz va a la pantalla (pose calculada con la geometría real) y dibuja un ocho; reloj = se adelanta y gira; cámara =
+  cabeceo + destello (sprite aditivo, sin luz: añadir una luz recompila todos los shaders) + lente brillante (material
+  clonado); audífonos = suben, se balancean y emiten 3 ondas por copa. `selectionToken` en `ShowroomLayout`; en modo
+  avatar la selección (E o clic) dispara la reacción y no hay giro genérico; en Vista libre se conserva el giro.
+  `createGlowTexture` en `proceduralTextures.js`. Pruebas `tests/reactions.test.js`.
+  Correcciones encontradas en la verificación: (1) colisión de cámara (ver nota del H5); (2) collider `door-header`
+  (`DOOR_HEADER` en `buildingLayout.js`, prueba contra el nodo `Operator` de `door.glb`): la cámara se metía en el
+  cabezal de la puerta y se veía una franja negra. `npm test` 188/188, lint y build OK.
+  Verificado en Chrome headless con reloj a cámara lenta y congelado en el instante clave: las seis reacciones se ven
+  (posiciones de los nodos registradas) y la regresión del H8 pasa 10/10; sin errores de consola.
+- H10 (2026-12-13, aprobado: zoom limitado, botón y tecla I): `products.js` gana `inspect: { focus, distance }` por
+  producto; `INSPECTION` en `sceneConfig.js` (transición 0,8 s, cabeceo 0–1,25 rad, zoom ×0,6–×1,6 de la distancia
+  base, avatar al 25 % de opacidad). `utils/inspectionCamera.js` (puro: `inspectionTarget`, `inspectionLimits`,
+  `applyZoom` exponencial y acotado, `transitionProgress`, `inspectAction`, `cancelAction`: Esc sale primero de la
+  inspección y luego cierra el panel). `components/camera/InspectionCamera.jsx` (siempre montado; fases
+  idle/entering/orbit/leaving; guarda la pose de partida y vuelve a ella; toma la cámara con un `cameraLock` compartido
+  que respetan `AvatarController` (descarta el arrastre) y `PlayerControls`). Botón «Inspeccionar / Volver al recorrido»
+  en `ProductPanel`, ayuda propia en `ControlsHelp`, `KeyI` en `ACTION_KEYS`. Funciona en modo avatar y en Vista libre.
+  Pruebas `tests/inspection.test.js`. `npm test` 198/198, lint y build OK. Verificado en Chrome headless (23/23):
+  I y botón entran (distancia 1,0 m en la cámara), arrastre gira, zoom acotado 0,6–1,6 m, Esc/I vuelven a la pose del
+  recorrido con diferencia 0,0000, el avatar no se mueve, I sin panel no hace nada; sin errores de consola.
+- Siguiente paso: commit del H8, H9 y H10 por el usuario; proponer el H11 (optimización, HU28) y esperar aprobación.
+  Sigue pendiente la prueba manual de M2–M4 y H4–H10 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos
 

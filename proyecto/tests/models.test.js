@@ -4,7 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
 import { AVATAR_MODEL } from '../src/config/sceneConfig.js'
-import { DOOR } from '../src/data/buildingLayout.js'
+import { DOOR, DOOR_HEADER } from '../src/data/buildingLayout.js'
+import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
 
 /**
  * Modelos GLB generados con Blender (hitos M1-M4 y H6, proyecto/blender/).
@@ -333,6 +334,24 @@ test('puerta: dos hojas de 1,22 m (DOOR) que cierran el hueco de 2,4 m encontrá
   // Cada hoja es un nodo con origen en el centro de su base: la web la traslada en X.
   const leaf = models.door.nodes.find((node) => node.name === DOOR.leaves[0].name)
   assert.ok(near(leaf.translation[0], -w / 2) && near(leaf.translation[1], 0))
+})
+
+test('cabezal de la puerta: el collider door-header envuelve el nodo Operator (la cámara no lo atraviesa)', () => {
+  const operator = boxOf(models.door, 'Operator')
+  const collider = STATIC_COLLIDERS.find((c) => c.id === 'door-header')
+  assert.ok(collider, 'falta el collider door-header')
+  const [cx, cy, cz] = collider.position
+  const [hx, hy, hz] = collider.halfExtents
+  // Parte interior del cabezal (z ≤ 0 en el GLB): su caja debe quedar dentro del collider.
+  const top = Math.max(operator.max[1], DOOR_HEADER.top)
+  assert.ok(near(DOOR_HEADER.top, 2.845) && top <= cy + hy + 0.005, `alto: ${operator.max[1]} vs ${cy + hy}`)
+  assert.ok(cx - hx <= -DOOR_HEADER.width / 2 && cx + hx >= DOOR_HEADER.width / 2, 'ancho')
+  assert.ok(cy - hy <= DOOR_HEADER.bottom - 0.04, 'incluye el sensor bajo el cabezal')
+  const wallFace = DOOR.position[2]
+  assert.ok(near(cz + hz, wallFace) && near(cz - hz, wallFace - DOOR_HEADER.depth), `fondo ${cz - hz}..${cz + hz}`)
+  assert.ok(operator.min[2] >= -DOOR_HEADER.depth - 0.04, `el cabezal entra en la sala más de lo previsto: ${operator.min[2]}`)
+  // El avatar (1,77 m) pasa por debajo sin rozarlo.
+  assert.ok(cy - hy > 2.4)
 })
 
 test('letrero: placa de 4,7 × 1,15 m con origen en su borde inferior, pegada a la pared', () => {

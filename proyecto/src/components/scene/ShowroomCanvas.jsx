@@ -13,6 +13,9 @@ import Experience from './Experience.jsx'
  * - viewpoint / resetToken / lighting: opciones de Configuración que se
  *   reenvían a la escena.
  * - mode / controlsEnabled: modo de recorrido y bloqueo del teclado (ver Experience).
+ * - movementLocked / onNearbyChange: interacción con productos en el modo avatar (H8).
+ * - selectionToken: cuenta las selecciones; dispara la respuesta animada (H9).
+ * - inspectedId: producto en inspección (H10) o null.
  */
 export default function ShowroomCanvas({
   selectedId,
@@ -23,6 +26,10 @@ export default function ShowroomCanvas({
   lighting,
   mode,
   controlsEnabled,
+  movementLocked,
+  onNearbyChange,
+  selectionToken,
+  inspectedId,
 }) {
   return (
     <Canvas shadows="percentage" dpr={[1, 2]} gl={{ antialias: true }} onPointerMissed={onClearSelection}>
@@ -36,6 +43,10 @@ export default function ShowroomCanvas({
           lighting={lighting}
           mode={mode}
           controlsEnabled={controlsEnabled}
+          movementLocked={movementLocked}
+          onNearbyChange={onNearbyChange}
+          selectionToken={selectionToken}
+          inspectedId={inspectedId}
         />
       </Suspense>
     </Canvas>

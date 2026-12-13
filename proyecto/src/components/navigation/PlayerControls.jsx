@@ -26,8 +26,16 @@ const move = new THREE.Vector3()
  *   el teclado no mueve la cámara.
  * - travelOnMount: viajar al punto de vista al montarse. Se usa al pasar del
  *   modo avatar a Vista libre, cuando la cámara no está en la entrada.
+ * - cameraLock: ref; mientras es true la cámara la mueve la inspección del
+ *   producto (H10): aquí no se procesa nada y se descarta el arrastre.
  */
-export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled = true, travelOnMount = false }) {
+export default function PlayerControls({
+  viewpoint,
+  resetToken = 0,
+  inputEnabled = true,
+  travelOnMount = false,
+  cameraLock,
+}) {
   const domElement = useThree((state) => state.gl.domElement)
   const keys = useKeyboardControls(inputEnabled)
   const drag = useMouseDrag(domElement)
@@ -50,6 +58,11 @@ export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled
   useFrame(({ camera }, rawDelta) => {
     const delta = Math.min(rawDelta, NAVIGATION.maxFrameDelta)
     const pointer = drag.current
+    if (cameraLock?.current) {
+      pointer.dx = 0
+      pointer.dy = 0
+      return
+    }
 
     // Primer frame: tomar la orientación inicial definida por ShowroomCamera.
     if (!look.current) {

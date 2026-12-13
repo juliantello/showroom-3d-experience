@@ -4,8 +4,11 @@ import { findProductById } from '../../data/products.js'
 import { DEFAULT_LIGHTING, DEFAULT_MODE, DEFAULT_VIEWPOINT, EXPERIENCE_MODES, VIEWPOINTS } from '../../config/sceneConfig.js'
 import { useShowroomSound } from '../../hooks/useShowroomSound.js'
 import { useActionKeys } from '../../hooks/useActionKeys.js'
+import { interactAction } from '../../utils/productProximity.js'
+import { cancelAction, inspectAction } from '../../utils/inspectionCamera.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
 import ControlsHelp from './ControlsHelp.jsx'
+import InteractionPrompt from './InteractionPrompt.jsx'
 import ProductPanel from './ProductPanel.jsx'
 import SettingsDialog from './SettingsDialog.jsx'
 import './ShowroomLayout.css'
@@ -28,6 +31,12 @@ const DEFAULT_SETTINGS = {
  */
 export default function ShowroomLayout({ onExit }) {
   const [selectedId, setSelectedId] = useState(null)
+  // Producto al alcance del avatar (H8); null en Vista libre.
+  const [nearbyId, setNearbyId] = useState(null)
+  // Cuenta las selecciones: cada una dispara la respuesta animada del producto (H9).
+  const [selectionToken, setSelectionToken] = useState(0)
+  // Inspección del producto seleccionado (H10): solo tiene efecto con el panel abierto.
+  const [inspectRequested, setInspectRequested] = useState(false)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Se incrementa en cada reinicio para que la cámara vuelva a la entrada
@@ -40,26 +49,58 @@ export default function ShowroomLayout({ onExit }) {
   // Con el diálogo de Configuración abierto, el teclado pertenece a la
   // interfaz HTML: la escena no se mueve ni procesa teclas de acción.
   const controlsEnabled = !settingsOpen
+  const avatarMode = settings.mode === EXPERIENCE_MODES.avatar
+  // Con el panel abierto el avatar se detiene hasta cerrarlo (Esc, E o ×):
+  // así las teclas no mueven al personaje mientras se lee la información.
+  const movementLocked = avatarMode && selectedId !== null
+  const inspecting = inspectRequested && selectedId !== null
 
-  const clearSelection = useCallback(() => setSelectedId(null), [])
+  const clearSelection = useCallback(() => {
+    setSelectedId(null)
+    setInspectRequested(false)
+  }, [])
 
-  // Esc cierra el panel del producto.
-  useActionKeys({ cancel: clearSelection }, controlsEnabled)
+  // Tecla I o botón del panel: empieza o termina la inspección.
+  const toggleInspection = () => {
+    const action = inspectAction(inspecting, selectedId)
+    if (action) setInspectRequested(action === 'start')
+  }
+
+  // Esc: primero vuelve de la inspección; si no se inspecciona, cierra el panel.
+  const cancel = () => {
+    const action = cancelAction(inspecting, selectedId)
+    if (action === 'stop-inspection') setInspectRequested(false)
+    else if (action === 'close-panel') clearSelection()
+  }
 
   const selectProduct = useCallback(
     (id) => {
       setSelectedId(id)
+      setSelectionToken((token) => token + 1)
       playChime()
     },
     [playChime],
   )
 
+  // E (solo en el modo avatar): abre el panel del producto cercano o cierra el
+  // que esté abierto. Esc: ver cancel.
+  const interact = () => {
+    if (!avatarMode) return
+    const action = interactAction(nearbyId, selectedId)
+    if (action === 'open') selectProduct(nearbyId)
+    else if (action === 'close') clearSelection()
+  }
+  useActionKeys({ interact, inspect: toggleInspection, cancel }, controlsEnabled)
+
   const updateSettings = useCallback((changes) => {
+    // Cambiar de modo termina la inspección (la cámara pasa a otro controlador).
+    if ('mode' in changes) setInspectRequested(false)
     setSettings((current) => ({ ...current, ...changes }))
   }, [])
 
   const restartTour = useCallback(() => {
     setSelectedId(null)
+    setInspectRequested(false)
     setSettings((current) => ({ ...current, viewpoint: DEFAULT_VIEWPOINT }))
     setResetToken((token) => token + 1)
     setSettingsOpen(false)
@@ -97,13 +138,31 @@ export default function ShowroomLayout({ onExit }) {
           lighting={settings.lighting}
           mode={settings.mode}
           controlsEnabled={controlsEnabled}
+          movementLocked={movementLocked}
+          onNearbyChange={setNearbyId}
+          selectionToken={selectionToken}
+          inspectedId={inspecting ? selectedId : null}
         />
         <ControlsHelp
           walkable={viewpoint.walkable}
           viewLabel={viewpoint.label}
-          avatarMode={settings.mode === EXPERIENCE_MODES.avatar}
+          avatarMode={avatarMode}
+          inspecting={inspecting}
         />
-        <ProductPanel product={selectedProduct} onClose={clearSelection} />
+        <InteractionPrompt product={avatarMode && !selectedId && !settingsOpen ? findProductById(nearbyId) : null} />
+        <ProductPanel
+          product={selectedProduct}
+          onClose={clearSelection}
+          inspecting={inspecting}
+          onToggleInspection={toggleInspection}
+          closeHint={
+            inspecting
+              ? 'Esc o I para volver al recorrido'
+              : avatarMode
+                ? 'I para inspeccionar · Esc o E para cerrar y seguir el recorrido'
+                : 'I para inspeccionar · Esc para cerrar'
+          }
+        />
       </main>
 
       <SettingsDialog

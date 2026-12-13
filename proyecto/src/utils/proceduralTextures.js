@@ -439,3 +439,20 @@ export function createVitrineSignTexture({ label, colors }) {
   ctx.fillText(label.toUpperCase().split('').join('\u2009'), W / 2, H / 2 - 2)
   return toTexture(canvas)
 }
+
+/**
+ * Destello radial blanco con borde transparente (H9): flash de la cámara.
+ * Se usa con mezcla aditiva, así el negro del borde no oscurece nada.
+ */
+export function createGlowTexture() {
+  const S = 128
+  const { canvas, ctx } = createCanvas(S, S)
+  const gradient = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)')
+  gradient.addColorStop(0.18, 'rgba(255, 252, 240, 0.9)')
+  gradient.addColorStop(0.45, 'rgba(200, 225, 255, 0.25)')
+  gradient.addColorStop(1, 'rgba(200, 225, 255, 0)')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, S, S)
+  return toTexture(canvas)
+}

@@ -42,6 +42,17 @@ export function resolveCameraDistance(desired, hitDistance, minDistance) {
 }
 
 /**
+ * Distancia del impacto de un shape cast de Rapier, o null si no hubo impacto.
+ * El navegador usa la versión de Rapier de @react-three/rapier (0.19: `time_of_impact`);
+ * las pruebas en Node cargan la 0.12 de la raíz de node_modules (`toi`). Acepta ambas.
+ */
+export function shapeCastDistance(hit) {
+  if (!hit) return null
+  const distance = hit.time_of_impact ?? hit.toi
+  return Number.isFinite(distance) ? distance : null
+}
+
+/**
  * Suavizado asimétrico de la distancia: acercarse es inmediato (nunca se ve a
  * través de una pared) y alejarse es gradual (sin tirones al pasar obstáculos).
  * Exponencial: no depende de los FPS.

@@ -1,5 +1,5 @@
 import { EXTERIOR, ROOM } from '../config/sceneConfig.js'
-import { CANOPY, ENTRANCE_FRAME, WALLS } from '../data/buildingLayout.js'
+import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, WALLS } from '../data/buildingLayout.js'
 import { PRODUCTS, getPedestal } from '../data/products.js'
 import { COUNTER, SHELVES, SHELF_SIZE } from '../data/storeLayout.js'
 
@@ -48,6 +48,18 @@ const ceiling = box(
   [ROOM.width + ROOM.wallThickness, CEILING_THICKNESS, ROOM.depth + ROOM.wallThickness],
 )
 
+/**
+ * Cabezal del operador de la puerta (corrección del H7, encontrada en el H9):
+ * la cámara en tercera persona choca con él en lugar de atravesarlo.
+ * DOOR.position[2] es la cara interior de la pared; el cabezal entra en la sala (−Z).
+ */
+const doorHeaderBottom = DOOR_HEADER.bottom - DOOR_HEADER.sensorDrop
+const doorHeader = box(
+  'door-header',
+  [0, (doorHeaderBottom + DOOR_HEADER.top) / 2, DOOR.position[2] - DOOR_HEADER.depth / 2],
+  [DOOR_HEADER.width + 0.03, DOOR_HEADER.top - doorHeaderBottom, DOOR_HEADER.depth],
+)
+
 /** Exhibidores: cilindros con el radio de la base (igual que collision.js). */
 const pedestals = PRODUCTS.map((product) => {
   const pedestal = getPedestal(product)
@@ -76,4 +88,14 @@ const shelves = SHELVES.map((shelf) =>
   ),
 )
 
-export const STATIC_COLLIDERS = [ground, ...walls, ...frame, canopy, ceiling, ...pedestals, counter, ...shelves]
+export const STATIC_COLLIDERS = [
+  ground,
+  ...walls,
+  ...frame,
+  canopy,
+  ceiling,
+  doorHeader,
+  ...pedestals,
+  counter,
+  ...shelves,
+]

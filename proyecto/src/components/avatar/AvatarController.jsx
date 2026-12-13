@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
-import { AVATAR, NAVIGATION } from '../../config/sceneConfig.js'
+import { AVATAR, INSPECTION, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
 import { approachVelocity, dampAngle, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
 import HumanAvatar from './HumanAvatar.jsx'
@@ -35,17 +35,34 @@ const spawnTranslation = () => {
  * HumanAvatar); la cápsula provisional se ve mientras carga o si falla.
  *
  * inputEnabled: false mientras la interfaz HTML tiene el teclado.
+ * movementLocked: true con el panel de un producto abierto (H8): el avatar no
+ *   camina, pero la cámara sigue pudiendo orbitar para mirar el producto.
  * resetToken: al cambiar, el avatar vuelve al punto de inicio exterior.
+ * positionRef (opcional): recibe en cada frame la posición de los pies
+ *   ({x, y, z}); la usa la detección de productos cercanos (ProductProximity).
+ * cameraLock (opcional): ref; mientras es true la cámara la mueve la inspección
+ *   del producto (H10) y el avatar se vuelve semitransparente para no taparlo.
  */
-export default function AvatarController({ inputEnabled = true, resetToken = 0 }) {
+export default function AvatarController({
+  inputEnabled = true,
+  movementLocked = false,
+  resetToken = 0,
+  positionRef,
+  cameraLock,
+}) {
   const { world, rapier } = useRapier()
-  const keys = useKeyboardControls(inputEnabled)
+  const keys = useKeyboardControls(inputEnabled && !movementLocked)
   const body = useRef(null)
   const collider = useRef(null)
   const visual = useRef(null)
   const controller = useRef(null)
   const motion = useRef({ vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
-  const { orbit: cameraOrbit, reset: resetCamera, update: updateCamera } = useThirdPersonCamera(inputEnabled)
+  const {
+    orbit: cameraOrbit,
+    reset: resetCamera,
+    update: updateCamera,
+    discardInput: discardCameraInput,
+  } = useThirdPersonCamera(inputEnabled)
   const opacity = useRef(1)
   // Al cargar el modelo se fuerza a aplicar la opacidad actual a sus materiales.
   const handleModelLoad = useCallback(() => {
@@ -117,6 +134,7 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
     const current = rigidBody.translation()
     const next = { x: current.x + corrected.x, y: current.y + corrected.y, z: current.z + corrected.z }
     rigidBody.setNextKinematicTranslation(next)
+    if (positionRef) positionRef.current = next
 
     // Orientación hacia la dirección de avance.
     if (Math.hypot(m.vx, m.vz) > MIN_TURN_SPEED) {
@@ -125,7 +143,10 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
     if (visual.current) visual.current.rotation.y = m.yaw
 
     // Cámara en tercera persona y transparencia del avatar si la cámara está cerca.
-    const nextOpacity = updateCamera(camera, next, delta, capsule)
+    // Durante la inspección (H10) la cámara es de InspectionCamera.
+    const inspecting = Boolean(cameraLock?.current)
+    if (inspecting) discardCameraInput()
+    const nextOpacity = inspecting ? INSPECTION.avatarOpacity : updateCamera(camera, next, delta, capsule)
     if (Math.abs(nextOpacity - opacity.current) > 0.01 && visual.current) {
       setGroupOpacity(visual.current, nextOpacity)
       opacity.current = nextOpacity

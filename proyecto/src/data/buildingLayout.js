@@ -125,3 +125,17 @@ export const DOOR = {
 
 /** Distancia máxima (x) que alcanzan las hojas abiertas. */
 export const DOOR_REACH = DOOR.leafWidth + DOOR.slide
+
+/**
+ * Cabezal del operador de la puerta (HEADER en blender/door.py): caja oscura
+ * sobre el hueco, pegada a la cara interior de la pared frontal. No la alcanza
+ * el avatar, pero la cámara en tercera persona sí: sin collider se metía dentro
+ * al cruzar la entrada (franja negra en la parte superior de la vista).
+ */
+export const DOOR_HEADER = {
+  width: 4.9,
+  depth: 0.16,
+  bottom: 2.585,
+  top: 2.845,
+  sensorDrop: 0.05, // el sensor interior cuelga bajo el cabezal
+}

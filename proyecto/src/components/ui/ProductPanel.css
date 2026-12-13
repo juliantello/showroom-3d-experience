@@ -98,6 +98,33 @@
   color: var(--color-accent);
 }
 
+.product-panel__inspect {
+  margin-top: 16px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.product-panel__inspect-key {
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.product-panel__hint {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 /* En pantallas angostas el panel se muestra como hoja inferior */
 @media (max-width: 640px) {
   .product-panel {
