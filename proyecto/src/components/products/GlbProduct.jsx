@@ -22,6 +22,7 @@ import ModelErrorBoundary from './ModelErrorBoundary.jsx'
  *   el vidrio de las vitrinas (M3). Los materiales transparentes no proyectan sombra.
  * fallback: versión procedural de los Sprint 1-2, mientras carga o si falla.
  * children: se dibujan junto al modelo solo cuando el GLB ha cargado (no con el respaldo).
+ * onLoad(model): recibe la copia de la escena ya montada (p. ej. para animar nodos).
  */
 useGLTF.setDecoderPath(assetUrl('draco/'))
 
@@ -39,7 +40,7 @@ function createScreenTextures(screens) {
 const NO_SCREENS = {}
 const NO_MATERIALS = {}
 
-function GlbModel({ url, screens, materials }) {
+function GlbModel({ url, screens, materials, onLoad }) {
   const { scene } = useGLTF(url)
   const textures = useDisposableTexture(createScreenTextures, screens)
 
@@ -81,15 +82,26 @@ function GlbModel({ url, screens, materials }) {
     return root
   }, [scene, screenMaterials, customMaterials])
 
+  useEffect(() => {
+    onLoad?.(model)
+  }, [model, onLoad])
+
   return <primitive object={model} />
 }
 
-export default function GlbProduct({ name, screens = NO_SCREENS, materials = NO_MATERIALS, fallback, children }) {
+export default function GlbProduct({
+  name,
+  screens = NO_SCREENS,
+  materials = NO_MATERIALS,
+  fallback,
+  onLoad,
+  children,
+}) {
   const url = modelUrl(name)
   return (
     <ModelErrorBoundary name={`${name}.glb`} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GlbModel url={url} screens={screens} materials={materials} />
+        <GlbModel url={url} screens={screens} materials={materials} onLoad={onLoad} />
         {children}
       </Suspense>
     </ModelErrorBoundary>

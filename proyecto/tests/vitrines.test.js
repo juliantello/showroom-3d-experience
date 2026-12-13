@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ENTRANCE, NAVIGATION, ROOM, VIEWPOINTS } from '../src/config/sceneConfig.js'
+import { NAVIGATION, ROOM, VIEWPOINTS } from '../src/config/sceneConfig.js'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
+import { DOOR_REACH } from '../src/data/buildingLayout.js'
 import {
   AD_SCREENS,
   AD_SCREEN_SIZE,
@@ -51,8 +52,8 @@ test('las vitrinas quedan dentro de la sala, con el fondo contra una pared y el 
 })
 
 test('la vitrina frontal deja libre la entrada y la zona de las hojas de la puerta corrediza (H7)', () => {
-  // Cada hoja mide medio hueco y se desliza junto a él: ocupan hasta x = ±ENTRANCE.width.
-  const doorReach = ENTRANCE.width
+  // Abiertas, las hojas ocupan hasta x = ±DOOR_REACH (2,44 m).
+  const doorReach = DOOR_REACH
   for (const { id, box } of vitrines.filter((v) => v.box.z + v.box.halfZ > WALL_Z - 0.01)) {
     const nearEdge = Math.abs(box.x) - box.halfX
     assert.ok(nearEdge >= doorReach + 0.2, `${id} a ${(nearEdge - doorReach).toFixed(2)} m de la puerta`)

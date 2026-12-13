@@ -269,6 +269,51 @@ def panel(points):
     return bm
 
 
+FONTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fonts')
+
+
+def inter_font(weight='SemiBold'):
+    """
+    Inter estática (blender/fonts/, licencia SIL OFL 1.1, ver fonts/OFL.txt).
+    No se usa la Inter variable que trae Blender: sus contornos se solapan y el
+    relleno del texto 3D sale con huecos (p. ej. en la D y la R).
+    """
+    path = os.path.join(FONTS_DIR, f'Inter-{weight}.ttf')
+    return bpy.data.fonts.load(path, check_existing=True)
+
+
+def text_mesh(body, size, depth=0.0, bold=0.0, spacing=1.0, resolution=3, weight='SemiBold'):
+    """
+    Texto 3D (H7) con Inter (inter_font, SIL OFL 1.1): bmesh en el plano XY, centrado en X e Y, cara frontal hacia +Z
+    en z = depth y trasera en z = 0 (depth = 0: texto plano, solo la cara).
+    bold engorda el contorno (m; ojo: en vértices agudos, como la M, el contorno
+    se cruza consigo mismo); spacing separa las letras; resolution controla los
+    segmentos de cada curva (menos triángulos).
+    """
+    curve = bpy.data.curves.new('Texto', 'FONT')
+    curve.font = inter_font(weight)
+    curve.body = body
+    curve.size = size
+    curve.align_x = 'CENTER'
+    curve.align_y = 'CENTER'
+    curve.space_character = spacing
+    curve.offset = bold
+    curve.extrude = depth / 2
+    curve.resolution_u = resolution
+    curve.fill_mode = 'BOTH'
+    obj = bpy.data.objects.new('Texto', curve)
+    bpy.context.scene.collection.objects.link(obj)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(depsgraph)
+    bm = bmesh.new()
+    bm.from_mesh(evaluated.to_mesh())
+    evaluated.to_mesh_clear()
+    bpy.data.objects.remove(obj)
+    bpy.data.curves.remove(curve)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, depth / 2))
+    return bm
+
+
 def taper_top(bm, scale_x=1.0, scale_y=1.0):
     """Estrecha la mitad superior (z > 0) de una pieza centrada: prismas, visores."""
     for v in bm.verts:

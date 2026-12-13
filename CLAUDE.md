@@ -44,12 +44,12 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
 | H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | **Implementado, sin commit**; falta prueba manual |
 | H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | Paso 1 con commit; **paso 2 implementado, sin commit**; falta prueba manual completa |
-| H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
+| H7 | Puerta corrediza automática (dos hojas de vidrio, vinilo con el nombre, se abre también en Vista libre por cercanía de la cámara) + letrero interno y TV informativos modelados en Blender. Dos pasos: 1) modelos + renders, 2) lógica, sensor, colliders e integración | Paso 1 con commit; **paso 2 implementado, sin commit**; falta prueba manual |
 | H8–H12 | Sprint 4: proximidad, tecla E, panel, animaciones por producto, inspección, optimización y presentación (HU23–HU29) | Pendiente — concretar el plan con el usuario |
 
 ## Estado actual (actualizar al cerrar cada hito)
 
-- Fecha: 2026-12-12. Rama `sprint-3`.
+- Fecha: 2026-12-13. Rama `sprint-3`.
 - H4 con commit `2f3c265` y subido a `origin/sprint-3`: `components/avatar/` (AvatarController, AvatarPlaceholder),
   `utils/avatarMotion.js`, `tests/avatar.test.js`, y cambios en Experience, PhysicsLayer, PlayerControls,
   SettingsDialog, ControlsHelp, ShowroomLayout y `sceneConfig.js` (`AVATAR`, `MODE_OPTIONS`, modo por defecto = avatar).
@@ -104,8 +104,26 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   `tests/avatarAnimation.test.js` + chequeo de que `avatar.py` y la web usan la misma velocidad de ciclo.
   `npm test` 129/129, lint y build OK. Verificado en Chrome headless (DevTools Protocol): avatar.glb 200, sin errores,
   reposo y caminar con W.
-- Siguiente paso: prueba manual de M1–M4 y H5 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
-  y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
+- H7 paso 1 (2026-12-13): `blender/door.py` → `door.glb` (210 KB; nodos `Operator`, `LeafLeft`, `LeafRight` con hijos
+  `Glass*`/`Frost*`; hojas de 1,22 m que se deslizan 1,22 m; origen en el centro del hueco, en la cara INTERIOR de la
+  pared frontal), `sign.py` → `sign.glb` (4,7 × 1,15 m, origen en el borde inferior, sirve también para la fachada
+  escalado ×0,6), `tv.py` → `tv.glb` (imagen 2,4 × 1,35 m, material `Screen` para el anuncio, origen en el borde
+  inferior de la imagen sobre la pared). `pipeline.text_mesh` + Inter estática en `blender/fonts/` (OFL).
+  Tests en `models.test.js`: `npm test` 141/141, lint OK. Modelos 6,56 MB de 8 MB.
+- H7 paso 2 (2026-12-13): `DOOR` / `DOOR_REACH` en `buildingLayout.js` (hojas 1,22 m que corren 1,22 m; zona del
+  sensor ±2,8 × ±2 m alrededor del hueco; el inicio del avatar queda fuera), `DOOR_TIMING` en `sceneConfig.js`
+  (abre 0,9 s, cierra 1,4 s, espera 1 s), `utils/automaticDoor.js` (puro: `updateDoor`, `leafOffset` smootherstep,
+  `isInsideZone`, `createDoorState`). `scene/door/AutomaticDoor.jsx` (siempre montada; mueve los nodos `LeafLeft/Right`
+  del GLB; respaldo `ProceduralDoor`) + `physics/DoorColliders.jsx` (solo modo avatar: sensor fijo con
+  `ActiveCollisionTypes.KINEMATIC_FIXED`, porque el avatar es cinemático, y dos hojas `kinematicPosition`). Comparten
+  un `useRef(createDoorState())` de `Experience`. En Vista libre abre la cercanía de la cámara (la perspectiva Entrada
+  está dentro de la zona: abre detrás de la cámara). `GlbProduct` ganó `onLoad(model)`; el vidrio se comparte en
+  `utils/glassMaterial.js`. `BrandSign` (interno y fachada) y `AdScreen` usan `sign.glb` / `tv.glb` con la versión
+  anterior como respaldo. Pruebas `tests/door.test.js`. `npm test` 152/152, lint y build OK. Verificado en Chrome
+  headless: abre al acercarse el avatar, lo deja pasar, se cierra y se reabre desde dentro; en Vista libre abre y cierra
+  según la cámara; GLB 200 sin errores.
+- Siguiente paso: prueba manual del H7 (y de M1–M4, H4–H6) en el navegador; después concretar con el usuario el plan
+  del Sprint 4 (H8–H12) y esperar aprobación.
 
 ## Comandos
 

@@ -88,3 +88,40 @@ export const EXTERIOR_SIGN = {
   width: 2.8,
   height: 0.6,
 }
+
+/**
+ * Puerta corrediza automática de la entrada (H7, blender/door.py → door.glb).
+ * - position: origen del modelo, centro del hueco a nivel del piso, en la cara
+ *   interior de la pared frontal (las hojas corren por dentro, junto a la pared).
+ * - leafWidth / leafHeight: cada hoja cubre medio hueco y se desliza `slide`
+ *   metros hacia su lado (abierta, el borde exterior llega a x = ±2·leafWidth).
+ * - leafZ: plano de las hojas respecto al origen (−Z = interior).
+ * - leafDepth / floorGap: grosor del collider de cada hoja y holgura con el piso.
+ * - leaves: nombre del nodo de cada hoja en door.glb y lado hacia el que se abre.
+ * - zone: caja del sensor de presencia (centro y semiejes). Cubre el recorrido
+ *   de las hojas más un margen y empieza a 2 m de cada lado de la pared; el
+ *   punto de inicio del avatar (acera) queda fuera, así la puerta arranca cerrada.
+ */
+const DOOR_LEAF_WIDTH = 1.22
+const DOOR_LEAF_HEIGHT = 2.61
+
+export const DOOR = {
+  position: [0, 0, FRONT_WALL_Z - t / 2],
+  leafWidth: DOOR_LEAF_WIDTH,
+  leafHeight: DOOR_LEAF_HEIGHT,
+  slide: DOOR_LEAF_WIDTH,
+  leafZ: -0.06,
+  leafDepth: 0.045,
+  floorGap: 0.01,
+  leaves: [
+    { name: 'LeafLeft', side: -1 },
+    { name: 'LeafRight', side: 1 },
+  ],
+  zone: {
+    center: [0, ENTRANCE.height / 2, FRONT_WALL_Z],
+    halfSize: [2.8, ENTRANCE.height / 2, 2.0],
+  },
+}
+
+/** Distancia máxima (x) que alcanzan las hojas abiertas. */
+export const DOOR_REACH = DOOR.leafWidth + DOOR.slide

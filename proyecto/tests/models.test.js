@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
 import { AVATAR_MODEL } from '../src/config/sceneConfig.js'
+import { DOOR } from '../src/data/buildingLayout.js'
 
 /**
  * Modelos GLB generados con Blender (hitos M1-M4 y H6, proyecto/blender/).
@@ -33,6 +34,14 @@ const MODELS = {
  */
 const FURNITURE = {
   vitrine: { nodes: ['Cabinet', 'Frame', 'Glass', 'ShelfGlass', 'Sign'], screens: ['Sign'], replaced: ['Glass'] },
+  // H7: puerta automática (hojas como nodos que la web traslada), letrero y TV de pared.
+  door: {
+    nodes: ['Operator', 'LeafLeft', 'LeafRight', 'GlassLeft', 'GlassRight', 'FrostLeft', 'FrostRight'],
+    screens: [],
+    replaced: ['Glass', 'Frost'],
+  },
+  sign: { nodes: ['Sign'], screens: [] },
+  tv: { nodes: ['TV', 'Screen'], screens: ['Screen'] },
 }
 
 /**
@@ -302,4 +311,40 @@ test('avatar: la web usa la misma velocidad de ciclo que blender/avatar.py', () 
   const script = readFileSync(new URL('../blender/avatar.py', import.meta.url), 'utf8')
   const speed = Number(script.match(/WALK = dict\(\s*speed=([\d.]+)/)?.[1])
   assert.equal(speed, AVATAR_MODEL.walkCycleSpeed)
+})
+
+// --- H7: puerta, letrero y TV (medidas de blender/door.py, sign.py y tv.py) ---
+const boxOf = (gltf, name) => nodeBounds(gltf).find((box) => box.name === name)
+const near = (a, b, eps = 0.002) => Math.abs(a - b) < eps
+
+test('puerta: dos hojas de 1,22 m (DOOR) que cierran el hueco de 2,4 m encontrándose en el centro', () => {
+  const w = DOOR.leafWidth
+  const [left, right] = DOOR.leaves.map(({ name }) => boxOf(models.door, name))
+  assert.ok(near(left.min[0], -w) && near(left.max[0], 0, 0.004), `hoja izquierda ${left.min[0]}..${left.max[0]}`)
+  assert.ok(near(right.max[0], w) && near(right.min[0], 0, 0.004), `hoja derecha ${right.min[0]}..${right.max[0]}`)
+  for (const box of [left, right]) {
+    assert.ok(box.min[1] >= 0 && box.max[1] <= DOOR.floorGap + DOOR.leafHeight + 0.001, `alto ${box.min[1]}..${box.max[1]}`)
+    // Por dentro de la pared (-Z en la web) y delante de las jambas, que sobresalen 2 cm.
+    assert.ok(box.max[2] < -0.02, `hoja en z ${box.min[2]}..${box.max[2]}`)
+    // El collider de la hoja (DOOR.leafZ ± leafDepth / 2) envuelve el modelo.
+    assert.ok(box.min[2] >= DOOR.leafZ - DOOR.leafDepth / 2 - 0.002, `hoja más gruesa que su collider: ${box.min[2]}`)
+    assert.ok(box.max[2] <= DOOR.leafZ + DOOR.leafDepth / 2 + 0.002, `hoja más gruesa que su collider: ${box.max[2]}`)
+  }
+  // Cada hoja es un nodo con origen en el centro de su base: la web la traslada en X.
+  const leaf = models.door.nodes.find((node) => node.name === DOOR.leaves[0].name)
+  assert.ok(near(leaf.translation[0], -w / 2) && near(leaf.translation[1], 0))
+})
+
+test('letrero: placa de 4,7 × 1,15 m con origen en su borde inferior, pegada a la pared', () => {
+  const [box] = nodeBounds(models.sign)
+  assert.ok(near(box.max[0] - box.min[0], 4.7) && near(box.max[1] - box.min[1], 1.15), 'medidas de la placa')
+  assert.ok(near(box.min[1], 0) && near(box.min[2], 0), `origen ${box.min}`)
+})
+
+test('TV: imagen de 2,4 × 1,35 m (AD_SCREEN_SIZE) con origen en su borde inferior, en la pared', () => {
+  const screen = boxOf(models.tv, 'Screen')
+  assert.ok(near(screen.max[0] - screen.min[0], 2.4) && near(screen.max[1] - screen.min[1], 1.35), 'imagen')
+  assert.ok(near(screen.min[1], 0), `borde inferior en ${screen.min[1]}`)
+  const body = boxOf(models.tv, 'TV')
+  assert.ok(near(body.min[2], 0) && body.max[2] < 0.1, `fondo ${body.min[2]}..${body.max[2]}`)
 })

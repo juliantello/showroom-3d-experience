@@ -27,6 +27,8 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `lib/catalog_items.py`, `catalog.py` | Productos de catálogo y cajas con marcas ficticias (hito M4): troqueles con UV a mano y atlas de arte renderizado; `catalog.py` genera la hoja de revisión |
 | `stock.py` | Contenido de cada vitrina (M4): distribución validada (sin choques, dentro del interior), unión por material (*static batching*), AO en un segundo canal UV → `public/models/stock-<tema>.glb` |
 | `avatar.py` | Avatar humano del modo recorrido (H6): personaje de MPFB2, malla con piel, animaciones `Idle` y `Walk` hechas por script → `public/models/avatar.glb` (requiere MPFB2, ver abajo) |
+| `door.py`, `sign.py`, `tv.py` | Entrada y ambientación (H7): puerta corrediza automática con vinilo, letrero de letras corpóreas y TV de pared (`npm run model:entrance`) |
+| `fonts/` | Inter estática (SemiBold y Medium) para el texto 3D, con su licencia `OFL.txt` (SIL Open Font License 1.1) |
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
 | `out/textures/` | Texturas horneadas en PNG |
@@ -70,6 +72,9 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | Audífonos | Formas orgánicas sin modelado a mano: diadema y horquillas elípticas por *sweep*, copas ovaladas por torno + escala, almohadillas toroidales, soporte de exhibición |
 | Catálogo (M4) | Mando por **subdivisión** (contorno extruido con bucles de soporte + *Subdivision Surface*), mouse de medio elipsoide, parlantes por torno, teclado de 68 teclas; cajas con **UV hecha a mano desde el troquel** y arte compuesto en una escena ortográfica (texto 3D, foto renderizada del producto, código de barras); etiquetas de nombre en el mismo atlas |
 | Contenido de vitrinas (M4) | 133 piezas en 3 vitrinas unidas en un objeto por vitrina: 4–9 primitivas (llamadas de dibujo) en vez de cientos; **dos canales UV** (arte en UV0, oclusión en UV1) |
+| Puerta automática (H7) | Dos hojas de vidrio templado de 10 mm sin marco vertical (rieles arriba y abajo, burlete), cada hoja es un **nodo** con origen en su base para animarla en la web; **vinilo** con el nombre (texto 3D cortado con `bisect_plane` entre las hojas), franja esmerilada de seguridad, cabezal del operador con sensores interior y exterior; renders cerrada, abierta y desde el interior con una pared de referencia que no se exporta |
+| Letrero (H7) | Letras corpóreas: texto 3D extruido con caras frontales emisivas y cantos de aluminio, separado de la placa; subtítulo ámbar y línea LED; materiales por orientación de cara |
+| TV de pared (H7) | Panel con marco fino, carcasa trasera, soporte de pared y LED; la pantalla es un panel con UV 0..1 donde la web pone cada anuncio |
 | Vitrina (M3) | Mueble de 2,4 × 0,5 × 2,0 m: zócalo con LED, parantes y rieles de aluminio cepillado, puertas corredizas de vidrio con tiradores y cerradura, vidrio con espesor (*Solidify*), repisas de vidrio con perfil LED, fondo de madera procedural horneada a color/rugosidad/normales, letrero por categoría; estudio de render escalado (`build_studio(scale)`) |
 
 Las pantallas (portátil, teléfono, tablet, reloj) y el letrero de la vitrina son paneles con UV 0..1: en
@@ -128,3 +133,10 @@ Verificado el 2026-12-13:
   desde Blender (como cualquier complemento). Las animaciones son propias.
 - No se usan recursos de la comunidad con otras licencias (CC-BY, etc.), ni Mixamo, ni modelos de
   terceros.
+
+### Texto 3D y su licencia
+
+`pipeline.text_mesh` convierte texto en geometría con **Inter** estática (`blender/fonts/`, © The Inter
+Project Authors, SIL Open Font License 1.1: permite usarla, incrustarla y redistribuirla con su licencia).
+No se usa la Inter *variable* que trae Blender porque sus contornos se solapan y el relleno sale con
+huecos, ni fuentes del sistema (Segoe UI es de Microsoft y no se puede redistribuir).

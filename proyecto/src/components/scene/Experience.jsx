@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import ShowroomCamera from '../camera/ShowroomCamera.jsx'
 import PlayerControls from '../navigation/PlayerControls.jsx'
 import Lights from './Lights.jsx'
@@ -6,13 +6,16 @@ import Room from './Room.jsx'
 import Exterior from './Exterior.jsx'
 import ProductDisplay from './ProductDisplay.jsx'
 import StoreDecor from './store/StoreDecor.jsx'
+import AutomaticDoor from './door/AutomaticDoor.jsx'
 import { PRODUCTS } from '../../data/products.js'
 import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
 import { PHYSICS_DEBUG } from '../../config/debug.js'
+import { createDoorState } from '../../utils/automaticDoor.js'
 
 // Rapier (WASM) se descarga solo cuando se usa la física.
 const PhysicsLayer = lazy(() => import('../physics/PhysicsLayer.jsx'))
 const AvatarController = lazy(() => import('../avatar/AvatarController.jsx'))
+const DoorColliders = lazy(() => import('../physics/DoorColliders.jsx'))
 
 /**
  * Composición de la escena: cámara, navegación, luces, sala, exterior y exhibidores.
@@ -28,6 +31,10 @@ const AvatarController = lazy(() => import('../avatar/AvatarController.jsx'))
  * Si el usuario cambia a Vista libre durante la sesión, la cámara está donde
  * la dejó el avatar (quizá fuera de la sala): PlayerControls viaja entonces
  * a la perspectiva elegida (travelOnMount).
+ *
+ * Puerta automática (H7): la parte visible está siempre montada; en el modo
+ * avatar la abre el sensor de Rapier (DoorColliders, que también mueve los
+ * colliders de las hojas) y en Vista libre, la cercanía de la cámara.
  */
 export default function Experience({
   selectedId,
@@ -45,6 +52,7 @@ export default function Experience({
   // estado de un cambio de props, sin efectos).
   const [previousMode, setPreviousMode] = useState(mode)
   const [modeChanged, setModeChanged] = useState(false)
+  const doorState = useRef(createDoorState())
   if (mode !== previousMode) {
     setPreviousMode(mode)
     setModeChanged(true)
@@ -64,10 +72,12 @@ export default function Experience({
       <Lights preset={lighting} />
       <Room />
       <Exterior />
+      <AutomaticDoor state={doorState} sensor={isAvatarMode ? 'physics' : 'camera'} />
       {physicsEnabled && (
         <Suspense fallback={null}>
           <PhysicsLayer debug={PHYSICS_DEBUG}>
             {isAvatarMode && <AvatarController inputEnabled={controlsEnabled} resetToken={resetToken} />}
+            {isAvatarMode && <DoorColliders state={doorState} />}
           </PhysicsLayer>
         </Suspense>
       )}

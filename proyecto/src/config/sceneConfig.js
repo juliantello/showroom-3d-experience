@@ -232,3 +232,14 @@ export const LIGHTING_PRESETS = {
 }
 
 export const DEFAULT_LIGHTING = 'showroom'
+
+/**
+ * Puerta automática de la entrada (H7): segundos para abrirse y para cerrarse,
+ * y tiempo que sigue abierta después de que la zona queda libre. Si alguien
+ * llega mientras se cierra, vuelve a abrirse desde donde estaba.
+ */
+export const DOOR_TIMING = {
+  openDuration: 0.9,
+  closeDuration: 1.4,
+  holdOpen: 1.0,
+}
