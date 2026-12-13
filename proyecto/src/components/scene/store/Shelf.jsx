@@ -13,7 +13,8 @@ const BOX_STYLES = [
 ]
 
 /**
- * Estantería de pared con cajas de producto.
+ * Estantería de pared con cajas de producto (Sprint 1-2).
+ * Desde el M3 es el respaldo de Vitrine.jsx mientras carga el GLB o si falla.
  * Geometría local: ancho en X (a lo largo de la pared), fondo en Z,
  * abierta hacia +Z. La rotación de `SHELVES` la orienta hacia la sala.
  */

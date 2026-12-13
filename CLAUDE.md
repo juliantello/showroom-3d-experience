@@ -39,7 +39,8 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H4 | Avatar provisional (cápsula), movimiento cinemático, cámara de seguimiento provisional, selector de modo | Hecho (commit `2f3c265`); falta prueba manual en navegador |
 | M1 | Pipeline de modelado con el portátil: script bpy → topología → UV → PBR → bake → GLB → `useGLTF` | Implementado y probado por el usuario ("se ve bien"); **sin commit** |
 | M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | **Implementado, sin commit**; falta prueba manual |
-| M3 | Estanterías como vitrinas de vidrio (productos dentro, no manipulables), **una estantería más**, productos de catálogo (audífonos inalámbricos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono) con **marcas ficticias**, instancias para rendimiento | Aprobado en idea; falta propuesta detallada y aprobación |
+| M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
+| M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB | Propuesto en resumen; falta propuesta detallada y aprobación |
 | H5 | Cámara en tercera persona completa (órbita + colisión de cámara) | Pendiente |
 | H6 | Sustituir cápsula por RobotExpressive con animaciones idle/walk | Pendiente |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
@@ -63,7 +64,16 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   Web: `GlbProduct.jsx` (pantallas procedurales por nombre de material, respaldo procedural en
   `products/procedural/`), decodificador Draco en `public/draco/` (ignorado por ESLint).
   `npm run models` regenera los 6. Decisión del usuario para M3: marcas FICTICIAS (no reales).
-- Siguiente paso: prueba manual de M1/M2 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
+- M3 (2026-12-12): `blender/vitrine.py` → `public/models/vitrine.glb` (633 KB, 1 838 triángulos). El pipeline ganó
+  `add_wood_detail` (color horneado con pase DIFFUSE), `glass_material` (transmisión solo para renders),
+  `bake_hidden` (el vidrio no oscurece la AO) y `build_studio(scale)`. Web: `scene/store/Vitrine.jsx` (vidrio =
+  MeshStandardMaterial transparente con reflejos del Environment, letrero por tema con `createVitrineSignTexture`,
+  cajas provisionales hasta el M4; respaldo = `Shelf.jsx`). `GlbProduct` acepta `materials` (sustitutos) y `children`
+  (solo con el GLB cargado); los materiales transparentes ya no proyectan sombra (afecta también al acrílico del
+  teléfono). `storeLayout.js`: `SHELVES` con `theme` y `shelf-front`, `SHELF_THEMES`, `VITRINE_INTERIOR`.
+  Pruebas: `tests/vitrines.test.js` + vitrina en `models.test.js`. `npm test` 92/92, lint y build OK.
+  `blender/out/textures/` está ignorado en git (se regenera con `npm run models`).
+- Siguiente paso: prueba manual de M1/M2/M3 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
   y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 
 ## Comandos
@@ -75,7 +85,7 @@ npm run dev     # http://localhost:5173  (añadir ?fisica para ver colliders)
 npm test
 npm run lint
 npm run build
-npm run models         # pipeline de Blender, los 6 productos (ver proyecto/blender/README.md)
+npm run models         # pipeline de Blender: los 6 productos y la vitrina (ver proyecto/blender/README.md)
 ```
 
 Node 18.18+ (ver `proyecto/.nvmrc`).

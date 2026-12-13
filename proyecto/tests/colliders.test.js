@@ -4,6 +4,7 @@ import { ENTRANCE } from '../src/config/sceneConfig.js'
 import { ENTRANCE_CLEAR_WIDTH, FRONT_WALL_Z, WALLS } from '../src/data/buildingLayout.js'
 import { BOX_OBSTACLES, OBSTACLES } from '../src/utils/collision.js'
 import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
+import { SHELVES } from '../src/data/storeLayout.js'
 
 /** Colliders fijos del modo avatar (Sprint 3, H3). */
 const EPS = 1e-9
@@ -52,8 +53,10 @@ test('los exhibidores coinciden con los obstáculos circulares del modo libre', 
   }
 })
 
-test('el mostrador y las estanterías coinciden con los obstáculos rectangulares', () => {
-  const furniture = ['counter', 'shelf-left', 'shelf-right'].map((id) => footprintXZ(byId.get(id)))
+test('el mostrador y las vitrinas coinciden con los obstáculos rectangulares', () => {
+  const ids = ['counter', ...SHELVES.map((shelf) => shelf.id)]
+  for (const id of ids) assert.ok(byId.has(id), `falta el collider ${id}`)
+  const furniture = ids.map((id) => footprintXZ(byId.get(id)))
   for (const obstacle of BOX_OBSTACLES) {
     const match = furniture.find(
       (f) =>

@@ -2,9 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
+import { SHELF_SIZE, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
 
 /**
- * Modelos GLB generados con Blender (hitos M1-M2, proyecto/blender/).
+ * Modelos GLB generados con Blender (hitos M1-M3, proyecto/blender/).
  * Se lee el GLB sin navegador: cabecera de 12 bytes y fragmento JSON. La
  * geometría va comprimida con Draco, pero cada accesor de posición conserva
  * su caja (min/max) y su número de elementos, así que se pueden comprobar
@@ -24,6 +25,16 @@ const MODELS = {
   camera: { nodes: ['Camera'], screens: [] },
   headphones: { nodes: ['Headphones', 'Stand'], screens: [] },
 }
+
+/**
+ * Mobiliario (M3). replaced: materiales que la web sustituye por los suyos
+ * (el vidrio), así que no llevan oclusión horneada.
+ */
+const FURNITURE = {
+  vitrine: { nodes: ['Cabinet', 'Frame', 'Glass', 'ShelfGlass', 'Sign'], screens: ['Sign'], replaced: ['Glass'] },
+}
+
+const ALL_MODELS = { ...MODELS, ...FURNITURE }
 
 const fileUrl = (name) => new URL(`../public/models/${name}.glb`, import.meta.url)
 
@@ -72,11 +83,11 @@ function nodeBounds(gltf) {
   })
 }
 
-const models = Object.fromEntries(Object.keys(MODELS).map((name) => [name, readGlb(name)]))
+const models = Object.fromEntries(Object.keys(ALL_MODELS).map((name) => [name, readGlb(name)]))
 
 test('los modelos respetan el presupuesto de tamaño (cada uno y en total)', () => {
   let total = 0
-  for (const name of Object.keys(MODELS)) {
+  for (const name of Object.keys(ALL_MODELS)) {
     const { size } = statSync(fileUrl(name))
     total += size
     assert.ok(size < MAX_MODEL_BYTES, `${name}: ${(size / 1024).toFixed(0)} KB`)
@@ -88,7 +99,7 @@ test('cada producto del catálogo tiene su modelo GLB', () => {
   for (const product of PRODUCTS) assert.ok(MODELS[product.type], `sin modelo para ${product.type}`)
 })
 
-for (const [name, spec] of Object.entries(MODELS)) {
+for (const [name, spec] of Object.entries(ALL_MODELS)) {
   const gltf = models[name]
   const nodeNames = new Set(gltf.nodes.map((node) => node.name))
   const materialByName = new Map(gltf.materials.map((material) => [material.name, material]))
@@ -103,7 +114,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
     }
   })
 
-  test(`${name}: apoya en y = 0 y su huella cabe en el exhibidor`, () => {
+  if (MODELS[name]) test(`${name}: apoya en y = 0 y su huella cabe en el exhibidor`, () => {
     const product = PRODUCTS.find((p) => p.type === name)
     const boxes = nodeBounds(gltf)
     const lowest = Math.min(...boxes.map((box) => box.min[1]))
@@ -117,7 +128,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
 
   test(`${name}: materiales PBR con oclusión horneada`, () => {
     for (const material of gltf.materials) {
-      if (spec.screens.includes(material.name)) continue
+      if (spec.screens.includes(material.name) || spec.replaced?.includes(material.name)) continue
       assert.ok(material.occlusionTexture, `${material.name} sin oclusión`)
     }
   })
@@ -162,4 +173,23 @@ test('el decodificador de Draco se sirve localmente', () => {
   for (const file of ['draco_decoder.wasm', 'draco_wasm_wrapper.js']) {
     assert.ok(existsSync(new URL(`../public/draco/${file}`, import.meta.url)), `falta public/draco/${file}`)
   }
+})
+
+test('vitrina: ocupa exactamente el volumen de la estantería (los colliders no cambian)', () => {
+  const boxes = nodeBounds(models.vitrine)
+  const min = [0, 1, 2].map((axis) => Math.min(...boxes.map((box) => box.min[axis])))
+  const max = [0, 1, 2].map((axis) => Math.max(...boxes.map((box) => box.max[axis])))
+  assert.ok(Math.abs(min[1]) < 0.001, `base en y = ${min[1]}`)
+  assert.ok(Math.abs(max[1] - SHELF_SIZE.height) < 0.002, `alto ${max[1]}`)
+  assert.ok(Math.abs(max[0] - min[0] - SHELF_SIZE.width) < 0.002, `ancho ${max[0] - min[0]}`)
+  assert.ok(min[2] >= -SHELF_SIZE.depth / 2 - 0.001, 'el fondo no se mete en la pared')
+  assert.ok(max[2] <= SHELF_SIZE.depth / 2 + 0.01, 'solo la cerradura sobresale (menos de 1 cm)')
+})
+
+test('vitrina: las repisas de vidrio están a las alturas de VITRINE_INTERIOR', () => {
+  const shelves = nodeBounds(models.vitrine).find((box) => box.name === 'ShelfGlass')
+  const glassLevels = VITRINE_INTERIOR.levels.slice(1)
+  assert.ok(Math.abs(shelves.max[1] - glassLevels.at(-1)) < 0.001, `repisa superior en ${shelves.max[1]}`)
+  assert.ok(Math.abs(shelves.min[1] - (glassLevels[0] - 0.006)) < 0.001, `repisa inferior en ${shelves.min[1]}`)
+  assert.ok(shelves.max[2] >= VITRINE_INTERIOR.front, 'la repisa llega hasta el frente útil')
 })

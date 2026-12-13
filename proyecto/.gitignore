@@ -12,3 +12,4 @@ dist-ssr
 # Blender (pipeline de modelado)
 *.blend1
 __pycache__/
+blender/out/textures/

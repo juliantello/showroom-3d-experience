@@ -618,6 +618,65 @@ def add_surface_detail(mat, kind, scale=None, roughness_range=None, bump_strengt
     mat['detail'] = kind
 
 
+def add_wood_detail(mat, colors=('#7f5435', '#a8784b'), scale=24.0, stretch=0.08,
+                    roughness_range=(0.42, 0.62), bump_strength=0.12):
+    """
+    Madera procedural: vetas con una textura de ondas (bandas en Z, distorsionadas
+    con ruido) estiradas a lo largo de X. A diferencia de los otros detalles,
+    también cambia el COLOR, así que build_asset hornea además un pase DIFFUSE
+    (solo color) y lo exporta como baseColorTexture.
+    """
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes['Principled BSDF']
+    coords = nodes.new('ShaderNodeTexCoord')
+    mapping = nodes.new('ShaderNodeMapping')
+    mapping.inputs['Scale'].default_value = (stretch, 1.0, 1.0)
+    wave = nodes.new('ShaderNodeTexWave')
+    wave.wave_type = 'BANDS'
+    wave.bands_direction = 'Z'
+    wave.inputs['Scale'].default_value = scale
+    wave.inputs['Distortion'].default_value = 4.5
+    wave.inputs['Detail'].default_value = 4.0
+    wave.inputs['Detail Scale'].default_value = 2.5
+    links.new(coords.outputs['Object'], mapping.inputs['Vector'])
+    links.new(mapping.outputs['Vector'], wave.inputs['Vector'])
+    ramp = nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (*srgb_to_linear(colors[0]), 1)
+    ramp.color_ramp.elements[1].color = (*srgb_to_linear(colors[1]), 1)
+    ramp.color_ramp.elements[0].position = 0.15
+    ramp.color_ramp.elements[1].position = 0.85
+    links.new(wave.outputs['Fac'], ramp.inputs['Fac'])
+    links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+    rough = nodes.new('ShaderNodeMapRange')
+    rough.inputs['To Min'].default_value = roughness_range[1]  # vetas oscuras = poro más rugoso
+    rough.inputs['To Max'].default_value = roughness_range[0]
+    links.new(wave.outputs['Fac'], rough.inputs['Value'])
+    links.new(rough.outputs['Result'], bsdf.inputs['Roughness'])
+    bump = nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = bump_strength
+    bump.inputs['Distance'].default_value = 0.0005
+    links.new(wave.outputs['Fac'], bump.inputs['Height'])
+    links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    mat['detail'] = 'wood'
+    mat['color_detail'] = True
+
+
+def glass_material(name, color='#e8f4f8', roughness=0.02):
+    """
+    Vidrio físico (transmisión) para los renders de Cycles. No se hornea: va en
+    la lista `screens` de build_asset y la web lo sustituye por su propio
+    material transparente con reflejos del entorno (más barato que transmisión).
+    """
+    mat = new_material(name, color, roughness=roughness)
+    bsdf = mat.node_tree.nodes['Principled BSDF']
+    bsdf.inputs['Transmission Weight'].default_value = 1.0
+    bsdf.inputs['IOR'].default_value = 1.5
+    if hasattr(mat, 'surface_render_method'):
+        mat.surface_render_method = 'BLENDED'
+    mat['glass'] = True
+    return mat
+
+
 def screen_material(name, colors, strength=1.4):
     """
     Pantalla para los renders de Blender: degradado diagonal emisivo con los
@@ -688,7 +747,11 @@ def bake(objects, materials, image, bake_type, samples, margin=8, filepath=None,
         scene.render.bake.normal_space = 'TANGENT'
     _set_bake_target(materials, image)
     select_only(objects)
-    bpy.ops.object.bake(type=bake_type, margin=margin, use_clear=True)
+    if bake_type == 'DIFFUSE':
+        # Solo el color base (sin luz directa ni indirecta): un albedo limpio.
+        bpy.ops.object.bake(type=bake_type, pass_filter={'COLOR'}, margin=margin, use_clear=True)
+    else:
+        bpy.ops.object.bake(type=bake_type, margin=margin, use_clear=True)
     if filepath:
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         image.filepath_raw = filepath
@@ -697,12 +760,12 @@ def bake(objects, materials, image, bake_type, samples, margin=8, filepath=None,
     return image
 
 
-def to_baked_material(mat, ao_image=None, roughness_image=None, normal_image=None):
+def to_baked_material(mat, ao_image=None, roughness_image=None, normal_image=None, color_image=None):
     """
     Sustituye el árbol procedural por texturas horneadas, en la forma que el
     exportador glTF traduce a occlusionTexture, metallicRoughnessTexture
-    (rugosidad en el canal G) y normalTexture. Conserva color, metalicidad
-    y emisión.
+    (rugosidad en el canal G), normalTexture y baseColorTexture (color_image,
+    solo para la madera). Conserva color, metalicidad y emisión.
     """
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     old = nodes['Principled BSDF']
@@ -722,6 +785,8 @@ def to_baked_material(mat, ao_image=None, roughness_image=None, normal_image=Non
         node.image = image
         return node
 
+    if color_image is not None:
+        links.new(image_node(color_image).outputs['Color'], bsdf.inputs['Base Color'])
     if roughness_image is not None:
         tex = image_node(roughness_image)
         split = nodes.new('ShaderNodeSeparateColor')
@@ -805,8 +870,11 @@ def _look_at(obj, target):
     obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
 
 
-def build_studio(collection_name='Estudio', backdrop_color='#8a8f96'):
-    """Fondo curvo (ciclorama), tres luces de área y una cámara."""
+def build_studio(collection_name='Estudio', backdrop_color='#8a8f96', scale=1.0):
+    """
+    Fondo curvo (ciclorama), tres luces de área y una cámara. scale agranda todo
+    el estudio para muebles (la energía de las luces crece con el área).
+    """
     collection = bpy.data.collections.new(collection_name)
     bpy.context.scene.collection.children.link(collection)
 
@@ -817,9 +885,10 @@ def build_studio(collection_name='Estudio', backdrop_color='#8a8f96'):
         a = i / 8 * math.pi / 2
         profile.append((0.4 + math.sin(a) * radius, radius - math.cos(a) * radius))
     profile.append((0.4 + radius, 2.5))
+    profile = [(y * scale, z * scale) for y, z in profile]
     bm = bmesh.new()
     rows = []
-    for x in (-3.0, 3.0):
+    for x in (-3.0 * scale, 3.0 * scale):
         rows.append([bm.verts.new((x, y, z)) for y, z in profile])
     for j in range(len(profile) - 1):
         bm.faces.new((rows[0][j], rows[1][j], rows[1][j + 1], rows[0][j + 1]))
@@ -829,14 +898,14 @@ def build_studio(collection_name='Estudio', backdrop_color='#8a8f96'):
 
     def area(name, location, energy, size, color=(1, 1, 1)):
         data = bpy.data.lights.new(name, 'AREA')
-        data.energy = energy
-        data.size = size
+        data.energy = energy * scale ** 2
+        data.size = size * scale
         data.color = color
         light = bpy.data.objects.new(name, data)
-        light.location = location
+        light.location = tuple(c * scale for c in location)
         light.visible_camera = False  # la luz ilumina pero no aparece en el encuadre
         collection.objects.link(light)
-        _look_at(light, (0, 0, 0.15))
+        _look_at(light, (0, 0, 0.15 * scale))
         return light
 
     area('Luz principal', (-1.3, -1.1, 1.5), 260, 1.4)
@@ -919,7 +988,7 @@ DEFAULT_SHOTS = [
 
 
 def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thumbnail=None,
-                render=True, ao_distance=0.1, compare=None, log=print):
+                render=True, ao_distance=0.1, compare=None, log=print, bake_hidden=(), studio_scale=1.0):
     """
     Pasos 2–6 del pipeline para un modelo ya construido:
     triangulación de n-gonos, atlas UV, sombreado, bake (AO siempre; rugosidad
@@ -931,6 +1000,8 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
     paths:   dict(glb, out, renders, thumbnail=None).
     shots:   lista de dict(name, direction, lens, margin, turn) para los renders.
     compare: función que construye la versión anterior para un render "antes".
+    bake_hidden: objetos que no deben tapar los rayos del horneado (p. ej. el
+             vidrio de una vitrina: si no, oscurecería la oclusión del interior).
     """
     import time
     started = time.time()
@@ -947,19 +1018,29 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
                 baked.append(mat)
     detailed = [mat for mat in baked if mat.get('detail')]
 
+    colored = [mat for mat in baked if mat.get('color_detail')]
+
     log(f'Horneando {len(baked)} materiales ({texture_size} px)…')
+    for obj in bake_hidden:
+        obj.hide_render = True
     tex_dir = os.path.join(paths['out'], 'textures')
     ao = bake(parts, baked, new_bake_image(f'{name}_ao', texture_size), 'AO', samples=256,
               filepath=os.path.join(tex_dir, f'{name}_ao.png'), ao_distance=ao_distance)
-    rough = normal = None
+    rough = normal = color = None
     if detailed:
         rough = bake(parts, baked, new_bake_image(f'{name}_roughness', texture_size), 'ROUGHNESS', samples=16,
                      filepath=os.path.join(tex_dir, f'{name}_roughness.png'))
         normal = bake(parts, baked, new_bake_image(f'{name}_normal', texture_size), 'NORMAL', samples=16,
                       filepath=os.path.join(tex_dir, f'{name}_normal.png'))
+    if colored:
+        color = bake(parts, baked, new_bake_image(f'{name}_color', texture_size, color=True), 'DIFFUSE', samples=16,
+                     filepath=os.path.join(tex_dir, f'{name}_color.png'))
+    for obj in bake_hidden:
+        obj.hide_render = False
     for mat in baked:
         if mat in detailed:
-            to_baked_material(mat, ao_image=ao, roughness_image=rough, normal_image=normal)
+            to_baked_material(mat, ao_image=ao, roughness_image=rough, normal_image=normal,
+                              color_image=color if mat in colored else None)
         else:
             to_baked_material(mat, ao_image=ao)
 
@@ -972,7 +1053,7 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
 
     if render:
         log('Renders…')
-        build_studio()
+        build_studio(scale=studio_scale)
         roots = [obj for obj in export_objects if obj.parent is None]
         turntable = bpy.data.objects.new('Giro', None)
         bpy.context.scene.collection.objects.link(turntable)

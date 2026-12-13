@@ -23,6 +23,7 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `lib/pipeline.py` | Biblioteca común: primitivas de modelado, booleanos, sombreado, UV, materiales, bake, exportación, estudio de render y el flujo completo `build_asset` |
 | `laptop.py` | Portátil (hito M1) |
 | `phone.py`, `tablet.py`, `smartwatch.py`, `camera.py`, `headphones.py` | Resto de productos (hito M2) |
+| `vitrine.py` | Vitrina de pared con puertas de vidrio (hito M3) |
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
 | `out/textures/` | Texturas horneadas en PNG |
@@ -44,9 +45,11 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 3. **UV unwrapping.** *Smart UV Project* + *Pack Islands*: todas las piezas de un producto comparten
    **un atlas** sin solapes. Antes de exportar se comprueba que todas las UV estén en 0..1.
 4. **Materiales PBR** Principled BSDF con detalle procedural (`add_surface_detail`): aluminio
-   cepillado, cuero (Voronoi), tela y plástico granulado.
+   cepillado, cuero (Voronoi), tela y plástico granulado; madera (`add_wood_detail`, textura de ondas)
+   y vidrio físico con transmisión para los renders (`glass_material`).
 5. **Baking (Cycles).** Al atlas (1024–2048 px) se hornean la oclusión ambiental y, si hay detalle
-   procedural, la rugosidad y las normales.
+   procedural, la rugosidad y las normales; la madera además hornea su **color** (pase DIFFUSE, solo
+   color). Las piezas de `bake_hidden` (el vidrio) se ocultan para no oscurecer la oclusión.
 6. **Exportación glTF/GLB** con texturas WebP, tangentes y **compresión Draco** de la geometría
    (la cámara pasó de 1,4 MB a 0,64 MB). La web sirve el decodificador desde `public/draco/`.
 7. **Evidencias.** Renders con encuadre automático (`framed_shot`), miniatura con fondo transparente
@@ -62,6 +65,8 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | Reloj | Corona moleteada (torno con estrías), cristal con canto curvo, correa deportiva como *sweep* cerrado alrededor del cojín, tela horneada |
 | Cámara | Corte con plano (placa superior metálica / cuero), visor afinado, diales y anillos de zoom/enfoque estriados, cuero Voronoi horneado a normales |
 | Audífonos | Formas orgánicas sin modelado a mano: diadema y horquillas elípticas por *sweep*, copas ovaladas por torno + escala, almohadillas toroidales, soporte de exhibición |
+| Vitrina (M3) | Mueble de 2,4 × 0,5 × 2,0 m: zócalo con LED, parantes y rieles de aluminio cepillado, puertas corredizas de vidrio con tiradores y cerradura, vidrio con espesor (*Solidify*), repisas de vidrio con perfil LED, fondo de madera procedural horneada a color/rugosidad/normales, letrero por categoría; estudio de render escalado (`build_studio(scale)`) |
 
-Las pantallas (portátil, teléfono, tablet, reloj) son paneles con UV 0..1: en la web se sustituyen
-por las texturas procedurales de `src/utils/proceduralTextures.js`.
+Las pantallas (portátil, teléfono, tablet, reloj) y el letrero de la vitrina son paneles con UV 0..1: en
+la web se sustituyen por las texturas procedurales de `src/utils/proceduralTextures.js`. El vidrio de la
+vitrina se sustituye por un material transparente con reflejos del entorno (`Vitrine.jsx`).

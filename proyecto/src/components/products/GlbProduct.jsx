@@ -17,7 +17,11 @@ import ModelErrorBoundary from './ModelErrorBoundary.jsx'
  *   Las pantallas conservan las texturas procedurales de la web
  *   (proceduralTextures.js): se sustituye el material del GLB con ese nombre.
  *   Debe ser una constante del módulo que lo usa (referencia estable).
+ * materials: { NombreDeMaterial: () => THREE.Material } (opcional, constante
+ *   del módulo). Sustituye materiales del GLB por otros creados en la web, p. ej.
+ *   el vidrio de las vitrinas (M3). Los materiales transparentes no proyectan sombra.
  * fallback: versión procedural de los Sprint 1-2, mientras carga o si falla.
+ * children: se dibujan junto al modelo solo cuando el GLB ha cargado (no con el respaldo).
  */
 useGLTF.setDecoderPath(assetUrl('draco/'))
 
@@ -33,8 +37,9 @@ function createScreenTextures(screens) {
 }
 
 const NO_SCREENS = {}
+const NO_MATERIALS = {}
 
-function GlbModel({ url, screens }) {
+function GlbModel({ url, screens, materials }) {
   const { scene } = useGLTF(url)
   const textures = useDisposableTexture(createScreenTextures, screens)
 
@@ -57,28 +62,35 @@ function GlbModel({ url, screens }) {
   )
   useEffect(() => () => Object.values(screenMaterials).forEach((material) => material.dispose()), [screenMaterials])
 
+  const customMaterials = useMemo(
+    () => Object.fromEntries(Object.entries(materials).map(([name, create]) => [name, create()])),
+    [materials],
+  )
+  useEffect(() => () => Object.values(customMaterials).forEach((material) => material.dispose()), [customMaterials])
+
   // Copia de la escena en caché: geometrías y texturas se comparten.
   const model = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((object) => {
       if (!object.isMesh) return
-      object.castShadow = true
+      const name = object.material.name
+      object.material = screenMaterials[name] ?? customMaterials[name] ?? object.material
+      object.castShadow = !object.material.transparent
       object.receiveShadow = true
-      const screen = screenMaterials[object.material.name]
-      if (screen) object.material = screen
     })
     return root
-  }, [scene, screenMaterials])
+  }, [scene, screenMaterials, customMaterials])
 
   return <primitive object={model} />
 }
 
-export default function GlbProduct({ name, screens = NO_SCREENS, fallback }) {
+export default function GlbProduct({ name, screens = NO_SCREENS, materials = NO_MATERIALS, fallback, children }) {
   const url = modelUrl(name)
   return (
     <ModelErrorBoundary name={`${name}.glb`} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GlbModel url={url} screens={screens} />
+        <GlbModel url={url} screens={screens} materials={materials} />
+        {children}
       </Suspense>
     </ModelErrorBoundary>
   )

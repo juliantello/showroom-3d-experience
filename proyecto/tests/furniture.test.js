@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveMovement, ROOM_LIMITS, OBSTACLES, BOX_OBSTACLES } from '../src/utils/collision.js'
 import { NAVIGATION } from '../src/config/sceneConfig.js'
-import { COUNTER } from '../src/data/storeLayout.js'
+import { COUNTER, SHELVES } from '../src/data/storeLayout.js'
 
-/** Pruebas de colisión con el mobiliario (mostrador y estanterías). */
+/** Pruebas de colisión con el mobiliario (mostrador y vitrinas). */
 const EPS = 1e-9
 const r = NAVIGATION.playerRadius
 
@@ -17,11 +17,12 @@ const isValid = (p) =>
   BOX_OBSTACLES.every((b) => !insideBox(p, b)) &&
   OBSTACLES.every((o) => Math.hypot(p.x - o.x, p.z - o.z) >= o.radius + r - EPS)
 
-test('hay tres obstáculos rectangulares (mostrador + 2 estanterías)', () => {
-  assert.equal(BOX_OBSTACLES.length, 3)
+test('hay un obstáculo rectangular por mueble (mostrador + 3 vitrinas)', () => {
+  assert.equal(SHELVES.length, 3)
+  assert.equal(BOX_OBSTACLES.length, 1 + SHELVES.length)
 })
 
-test('no se puede entrar en el mostrador ni en las estanterías', () => {
+test('no se puede entrar en el mostrador ni en las vitrinas', () => {
   for (const b of BOX_OBSTACLES) {
     for (const [dx, dz] of [[0, 0], [0.1, 0.05], [-b.halfX, 0], [0, b.halfZ]]) {
       const p = resolveMovement(b.x + dx, b.z + dz)

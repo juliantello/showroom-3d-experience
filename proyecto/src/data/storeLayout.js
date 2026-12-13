@@ -23,12 +23,44 @@ export const COUNTER = {
   rotationY: 0,
 }
 
-/** Estanterías laterales con cajas de producto (abiertas hacia el centro). */
+/**
+ * Vitrinas de pared con puertas de vidrio (hito M3, modelo blender/vitrine.py).
+ * Geometría local: ancho en X, fondo en Z, frente hacia +Z; la rotación las
+ * orienta hacia la sala. Las medidas generan también los colliders.
+ */
 export const SHELF_SIZE = { width: 2.4, height: 2.0, depth: 0.5 }
 
+/**
+ * Interior de la vitrina (coincide con vitrine.py; lo comprueba tests/models.test.js):
+ * levels = alturas de las superficies de apoyo (piso del zócalo + 3 repisas de vidrio),
+ * clearHeight = altura libre sobre cada una (hasta el perfil LED de la repisa superior),
+ * halfWidth = medio ancho libre, back/front = z utilizable (cremallera trasera y perfil delantero).
+ */
+export const VITRINE_INTERIOR = {
+  levels: [0.35, 0.72, 1.09, 1.46],
+  clearHeight: 0.34,
+  halfWidth: 1.16,
+  back: -0.21,
+  front: 0.17,
+}
+
+/** Categoría de cada vitrina: texto del letrero y colores del degradado. */
+export const SHELF_THEMES = {
+  phones: { label: 'Teléfonos y relojes', colors: ['#2a1466', '#7b3fe4'] },
+  audio: { label: 'Audio', colors: ['#4a0d14', '#e0573d'] },
+  gaming: { label: 'Gaming y accesorios', colors: ['#06343a', '#14b8a6'] },
+}
+
 export const SHELVES = [
-  { id: 'shelf-left', position: [-WALL_X + SHELF_SIZE.depth / 2, 0, 1.6], rotationY: Math.PI / 2 },
-  { id: 'shelf-right', position: [WALL_X - SHELF_SIZE.depth / 2, 0, 1.6], rotationY: -Math.PI / 2 },
+  { id: 'shelf-left', theme: 'phones', position: [-WALL_X + SHELF_SIZE.depth / 2, 0, 1.6], rotationY: Math.PI / 2 },
+  { id: 'shelf-right', theme: 'audio', position: [WALL_X - SHELF_SIZE.depth / 2, 0, 1.6], rotationY: -Math.PI / 2 },
+  {
+    // Tramo derecho de la pared frontal (simétrica a la pantalla del tramo izquierdo).
+    id: 'shelf-front',
+    theme: 'gaming',
+    position: [FRONT_SIDE_CENTER_X, 0, WALL_Z - SHELF_SIZE.depth / 2],
+    rotationY: Math.PI,
+  },
 ]
 
 /** Pantallas publicitarias: una por producto. */

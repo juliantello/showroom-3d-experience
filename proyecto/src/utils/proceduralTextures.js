@@ -409,3 +409,33 @@ export function createPhoneScreenTexture() {
   }
   return toTexture(canvas)
 }
+
+/**
+ * Letrero del cabezal de las vitrinas (M3): categoría en mayúsculas sobre un
+ * degradado horizontal, con una línea de acento. Proporción del panel del
+ * modelo (2,24 × 0,10 m ≈ 22:1).
+ */
+export function createVitrineSignTexture({ label, colors }) {
+  const W = 2048
+  const H = 92
+  const { canvas, ctx } = createCanvas(W, H)
+
+  const gradient = ctx.createLinearGradient(0, 0, W, 0)
+  gradient.addColorStop(0, colors[0])
+  gradient.addColorStop(0.5, colors[1])
+  gradient.addColorStop(1, colors[0])
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+  ctx.fillRect(0, H - 6, W, 2)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `600 46px ${FONT_FAMILY}`
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+  ctx.shadowBlur = 8
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText(label.toUpperCase().split('').join('\u2009'), W / 2, H / 2 - 2)
+  return toTexture(canvas)
+}
