@@ -43,7 +43,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
 | M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
 | H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | **Implementado, sin commit**; falta prueba manual |
-| H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | **Paso 1 implementado, sin commit**; paso 2 pendiente |
+| H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | Paso 1 con commit; **paso 2 implementado, sin commit**; falta prueba manual completa |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
 | H8–H12 | Sprint 4: proximidad, tecla E, panel, animaciones por producto, inspección, optimización y presentación (HU23–HU29) | Pendiente — concretar el plan con el usuario |
 
@@ -97,9 +97,13 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   instalados en Blender (instrucciones y verificación de licencias en `blender/README.md`). Clips `Walk` (1 s,
   hecho para 1,6 m/s: pies sin patinar a esa velocidad) e `Idle` (4 s). Pelo/cejas/pestañas con alfa MASK.
   Presupuesto total de modelos 6 → 8 MB (aprobado). Tests de avatar en `models.test.js`. `npm test` 123/123, lint OK.
-  Paso 2 (pendiente): `HumanAvatar.jsx` (useGLTF + useAnimations, respaldo = cápsula), `utils/avatarAnimation.js`
-  (mezcla Idle/Walk y timeScale = velocidad / 1,6), opacidad con mallas con piel; decidir `AVATAR.walkSpeed`
-  (hoy 2,2 m/s → el clip iría a ×1,375).
+- H6 paso 2 (2026-12-13): `components/avatar/HumanAvatar.jsx` (useGLTF + useAnimations; Idle y Walk siempre activos,
+  peso por velocidad suavizado y timeScale = velocidad / 1,6; respaldo = `AvatarPlaceholder`; sin raycast; restaura
+  la opacidad de los materiales en caché al montar), `utils/avatarAnimation.js` (walkWeight, walkTimeScale, damp),
+  `AVATAR_MODEL` en `sceneConfig.js`, `AVATAR.walkSpeed` 2,2 → **1,6 m/s** (aprobado). Pruebas
+  `tests/avatarAnimation.test.js` + chequeo de que `avatar.py` y la web usan la misma velocidad de ciclo.
+  `npm test` 129/129, lint y build OK. Verificado en Chrome headless (DevTools Protocol): avatar.glb 200, sin errores,
+  reposo y caminar con W.
 - Siguiente paso: prueba manual de M1–M4 y H5 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
   y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
 import { AVATAR, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
 import { approachVelocity, dampAngle, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
-import AvatarPlaceholder from './AvatarPlaceholder.jsx'
+import HumanAvatar from './HumanAvatar.jsx'
 import { useThirdPersonCamera } from './useThirdPersonCamera.js'
 
 const MIN_TURN_SPEED = 0.05 // m/s: por debajo, el avatar conserva su orientación
@@ -31,6 +31,9 @@ const spawnTranslation = () => {
  * Cámara: tercera persona con órbita y colisión (H5, useThirdPersonCamera).
  * El movimiento es relativo a su orientación: W avanza hacia donde mira.
  *
+ * Aspecto: persona realista con animaciones de reposo y caminar (H6,
+ * HumanAvatar); la cápsula provisional se ve mientras carga o si falla.
+ *
  * inputEnabled: false mientras la interfaz HTML tiene el teclado.
  * resetToken: al cambiar, el avatar vuelve al punto de inicio exterior.
  */
@@ -44,6 +47,10 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
   const motion = useRef({ vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
   const { orbit: cameraOrbit, reset: resetCamera, update: updateCamera } = useThirdPersonCamera(inputEnabled)
   const opacity = useRef(1)
+  // Al cargar el modelo se fuerza a aplicar la opacidad actual a sus materiales.
+  const handleModelLoad = useCallback(() => {
+    opacity.current = -1
+  }, [])
 
   // Controlador de personaje: se crea con el mundo y se libera al desmontar.
   useEffect(() => {
@@ -139,7 +146,9 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
         args={[AVATAR.halfHeight, AVATAR.radius]}
         position={[0, AVATAR.halfHeight + AVATAR.radius, 0]}
       />
-      <AvatarPlaceholder ref={visual} rotation-y={AVATAR.spawn.yaw} />
+      <group ref={visual} rotation-y={AVATAR.spawn.yaw}>
+        <HumanAvatar motion={motion} onLoad={handleModelLoad} />
+      </group>
     </RigidBody>
   )
 }

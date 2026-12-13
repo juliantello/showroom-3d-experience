@@ -8,9 +8,9 @@ const CENTER_Y = AVATAR.halfHeight + AVATAR.radius
 
 /**
  * Avatar provisional (H4): cápsula con un visor que indica hacia dónde mira
- * (frente = -Z local). Tiene las mismas medidas que su collider. Se sustituye
- * por el modelo RobotExpressive en el H6.
- * ref (prop normal en React 19) apunta al grupo que gira según la orientación.
+ * (frente = -Z local). Tiene las mismas medidas que su collider. Desde el H6
+ * es el respaldo del avatar humano (HumanAvatar) mientras carga o si falla.
+ * ref (prop normal en React 19): grupo opcional.
  */
 export default function AvatarPlaceholder({ ref, ...props }) {
   return (

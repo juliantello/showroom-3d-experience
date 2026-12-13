@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
+import { AVATAR_MODEL } from '../src/config/sceneConfig.js'
 
 /**
  * Modelos GLB generados con Blender (hitos M1-M4 y H6, proyecto/blender/).
@@ -53,7 +54,7 @@ const ALL_MODELS = { ...MODELS, ...FURNITURE }
  * Duraciones: WALK['frames'] y IDLE['frames'] a 30 fps.
  */
 const AVATAR_GLB = {
-  clips: { Idle: 4, Walk: 1 },
+  clips: { [AVATAR_MODEL.clips.idle]: 4, [AVATAR_MODEL.clips.walk]: 1 },
   bones: ['pelvis', 'spine_03', 'head', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'foot_r', 'hand_l', 'hand_r'],
   height: [1.65, 1.85],
   maxTriangles: 30000,
@@ -295,4 +296,10 @@ test('avatar: de pie en y = 0, altura de una persona y mirando hacia -Z', () => 
   const [mesh] = avatar.meshes
   const eyes = mesh.primitives.find((p) => avatar.materials[p.material].name === AVATAR_GLB.eyes)
   assert.ok(avatar.accessors[eyes.attributes.POSITION].max[2] < -0.05, 'los ojos miran hacia -Z')
+})
+
+test('avatar: la web usa la misma velocidad de ciclo que blender/avatar.py', () => {
+  const script = readFileSync(new URL('../blender/avatar.py', import.meta.url), 'utf8')
+  const speed = Number(script.match(/WALK = dict\(\s*speed=([\d.]+)/)?.[1])
+  assert.equal(speed, AVATAR_MODEL.walkCycleSpeed)
 })

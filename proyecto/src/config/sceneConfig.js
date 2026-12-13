@@ -137,6 +137,8 @@ export const MODE_OPTIONS = {
  *   la misma convención que la cámara). Empieza en la acera, frente a la entrada.
  * - radius / halfHeight: cápsula de colisión; altura total = 2 · (halfHeight + radius).
  * - skin: separación que mantiene el controlador de personaje con los obstáculos.
+ * - walkSpeed: velocidad al caminar; 1,6 m/s desde el H6 (antes 2,2), la del ciclo
+ *   Walk del avatar humano (AVATAR_MODEL.walkCycleSpeed): así los pies no patinan.
  * - acceleration / deceleration: cambio de velocidad por segundo (m/s²).
  * - turnDamping: rapidez con que el avatar gira hacia la dirección de avance.
  */
@@ -145,7 +147,7 @@ export const AVATAR = {
   radius: 0.3,
   halfHeight: 0.55,
   skin: 0.02,
-  walkSpeed: 2.2,
+  walkSpeed: 1.6,
   acceleration: 10,
   deceleration: 14,
   turnDamping: 12,
@@ -154,6 +156,24 @@ export const AVATAR = {
   stepHeight: 0.15,
   snapToGround: 0.2,
   maxSlope: (45 * Math.PI) / 180,
+}
+
+/**
+ * Avatar humano del modo recorrido (Sprint 3, H6): public/models/avatar.glb,
+ * generado con blender/avatar.py (MPFB2, recursos CC0; animaciones propias).
+ * - clips: nombres de las animaciones del GLB (reposo y caminar, en bucle).
+ * - walkCycleSpeed: velocidad para la que está hecho el ciclo de Walk
+ *   (WALK['speed'] en avatar.py). El clip se reproduce a velocidad / walkCycleSpeed.
+ * - blend: Walk pesa 0 por debajo de idleBelow y 1 por encima de walkAbove (m/s);
+ *   damping suaviza el cambio de peso.
+ * - minWalkTimeScale: el paso no se congela al arrancar o frenar.
+ */
+export const AVATAR_MODEL = {
+  name: 'avatar',
+  clips: { idle: 'Idle', walk: 'Walk' },
+  walkCycleSpeed: 1.6,
+  blend: { idleBelow: 0.1, walkAbove: 0.8, damping: 12 },
+  minWalkTimeScale: 0.45,
 }
 
 /**
