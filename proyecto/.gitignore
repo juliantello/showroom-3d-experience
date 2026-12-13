@@ -8,3 +8,7 @@ dist-ssr
 .idea
 .DS_Store
 *.log
+
+# Blender (pipeline de modelado)
+*.blend1
+__pycache__/

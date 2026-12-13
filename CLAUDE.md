@@ -36,7 +36,10 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | ---- | --------- | ------ |
 | H1–H2 | Exterior, fachada con hueco de entrada, acera, vista exterior | Hecho (commit `55c6e5a`) |
 | H3 | Rapier + colliders fijos generados desde datos, `?fisica` | Hecho (commit `6d5d151`) |
-| H4 | Avatar provisional (cápsula), movimiento cinemático, cámara de seguimiento provisional, selector de modo | **Implementado, sin commit** |
+| H4 | Avatar provisional (cápsula), movimiento cinemático, cámara de seguimiento provisional, selector de modo | Hecho (commit `2f3c265`); falta prueba manual en navegador |
+| M1 | Pipeline de modelado con el portátil: script bpy → topología → UV → PBR → bake → GLB → `useGLTF` | Implementado y probado por el usuario ("se ve bien"); **sin commit** |
+| M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | **Implementado, sin commit**; falta prueba manual |
+| M3 | Estanterías como vitrinas de vidrio (productos dentro, no manipulables), **una estantería más**, productos de catálogo (audífonos inalámbricos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono) con **marcas ficticias**, instancias para rendimiento | Aprobado en idea; falta propuesta detallada y aprobación |
 | H5 | Cámara en tercera persona completa (órbita + colisión de cámara) | Pendiente |
 | H6 | Sustituir cápsula por RobotExpressive con animaciones idle/walk | Pendiente |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
@@ -45,11 +48,23 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 ## Estado actual (actualizar al cerrar cada hito)
 
 - Fecha: 2026-12-12. Rama `sprint-3`.
-- H4 implementado en el árbol de trabajo: `components/avatar/` (AvatarController, AvatarPlaceholder),
+- H4 con commit `2f3c265` y subido a `origin/sprint-3`: `components/avatar/` (AvatarController, AvatarPlaceholder),
   `utils/avatarMotion.js`, `tests/avatar.test.js`, y cambios en Experience, PhysicsLayer, PlayerControls,
   SettingsDialog, ControlsHelp, ShowroomLayout y `sceneConfig.js` (`AVATAR`, `MODE_OPTIONS`, modo por defecto = avatar).
 - Verificado el 2026-12-12: `npm test` → 51/51 pruebas pasan; `npm run lint` sin errores.
-- Falta: prueba manual de H4 en el navegador, aprobación del usuario y su commit; luego proponer el H5.
+- M1 (2026-12-12): `proyecto/blender/` (lib/pipeline.py, laptop.py, run.mjs, README con los temas del curso),
+  `public/models/laptop.glb` (≈1 MB, ~13,5k triángulos, texturas WebP horneadas), `Laptop.jsx` con `useGLTF`
+  y `LaptopProcedural.jsx` de respaldo, `tests/models.test.js`. `npm test` 60/60, lint y build OK.
+  Regenerar: `npm run model:laptop` (Blender 4.5; `BLENDER_PATH` si está en otra ruta).
+  Plantilla para los otros 5 productos y la puerta: reutilizar `lib/pipeline.py`.
+- M2 (2026-12-12): `blender/{phone,tablet,smartwatch,camera,headphones}.py`; `pipeline.build_asset` hace todo el
+  flujo (UV, bake, export con Draco, renders con encuadre automático, miniatura transparente en
+  `public/images/products/`). Primitivas: `rounded_box`, `lathe` (ridges, closed_profile), `sweep`, `panel`.
+  Web: `GlbProduct.jsx` (pantallas procedurales por nombre de material, respaldo procedural en
+  `products/procedural/`), decodificador Draco en `public/draco/` (ignorado por ESLint).
+  `npm run models` regenera los 6. Decisión del usuario para M3: marcas FICTICIAS (no reales).
+- Siguiente paso: prueba manual de M1/M2 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
+  y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 
 ## Comandos
 
@@ -60,6 +75,7 @@ npm run dev     # http://localhost:5173  (añadir ?fisica para ver colliders)
 npm test
 npm run lint
 npm run build
+npm run models         # pipeline de Blender, los 6 productos (ver proyecto/blender/README.md)
 ```
 
 Node 18.18+ (ver `proyecto/.nvmrc`).

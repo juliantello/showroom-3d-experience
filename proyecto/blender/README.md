@@ -1,0 +1,67 @@
+# Pipeline de modelado (Blender 4.5)
+
+Los modelos 3D del showroom se generan con scripts de Python para Blender (`bpy`).
+Cada script es la fuente de su modelo y se ejecuta en segundo plano:
+construye la geometría, despliega las UV, hornea texturas, exporta el GLB y renderiza evidencias.
+El `.blend` resultante se puede abrir para revisarlo o retocarlo a mano.
+
+```bash
+cd proyecto
+npm run models                       # los 6 productos (~6 min con GPU)
+npm run model:laptop                 # solo el portátil
+node blender/run.mjs phone.py camera.py --no-render   # algunos, sin renders
+```
+
+Blender se busca en `BLENDER_PATH`, después en la instalación estándar de Blender 4.5
+(`C:/Program Files/Blender Foundation/Blender 4.5/blender.exe`) y por último en el `PATH`.
+Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
+
+## Archivos
+
+| Ruta | Contenido |
+| ---- | --------- |
+| `lib/pipeline.py` | Biblioteca común: primitivas de modelado, booleanos, sombreado, UV, materiales, bake, exportación, estudio de render y el flujo completo `build_asset` |
+| `laptop.py` | Portátil (hito M1) |
+| `phone.py`, `tablet.py`, `smartwatch.py`, `camera.py`, `headphones.py` | Resto de productos (hito M2) |
+| `run.mjs` | Lanza Blender con uno o varios scripts |
+| `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
+| `out/textures/` | Texturas horneadas en PNG |
+| `renders/` | Evidencias por producto: `_heroe`, `_detalle`, `_trasera`, despliegue UV (`_uv`) y, en el portátil, comparación `_antes` |
+| `../public/models/<producto>.glb` | Modelos que carga la web |
+| `../public/images/products/<producto>.png` | Miniaturas con fondo transparente (bienvenida y panel informativo) |
+
+## Flujo de cada producto (`pipeline.build_asset`)
+
+1. **Modelado** (script de cada producto) con primitivas paramétricas:
+   - `rounded_box`: caja con esquinas redondeadas y biseles arriba/abajo (superficie dura).
+   - `lathe`: sólido de revolución a partir de un perfil 2D (lentes, diales, copas, soportes); con
+     `ridges` genera estrías (moleteado) y con `closed_profile` piezas toroidales (almohadillas).
+   - `sweep`: barrido de un perfil a lo largo de una trayectoria (diadema, horquillas, correa).
+   - `fillet`, `rounded_rect`, `panel`, `taper_top`, cortes booleanos (`boolean_cut`, solver exacto) y
+     `bisect_plane` para añadir bucles de aristas donde cambia el material.
+2. **Topología y sombreado.** Se triangulan solo los n-gonos (las tangentes de Blender y de la web
+   coinciden), suavizado por ángulo (40°) y *Weighted Normal* (caras planas, biseles suaves).
+3. **UV unwrapping.** *Smart UV Project* + *Pack Islands*: todas las piezas de un producto comparten
+   **un atlas** sin solapes. Antes de exportar se comprueba que todas las UV estén en 0..1.
+4. **Materiales PBR** Principled BSDF con detalle procedural (`add_surface_detail`): aluminio
+   cepillado, cuero (Voronoi), tela y plástico granulado.
+5. **Baking (Cycles).** Al atlas (1024–2048 px) se hornean la oclusión ambiental y, si hay detalle
+   procedural, la rugosidad y las normales.
+6. **Exportación glTF/GLB** con texturas WebP, tangentes y **compresión Draco** de la geometría
+   (la cámara pasó de 1,4 MB a 0,64 MB). La web sirve el decodificador desde `public/draco/`.
+7. **Evidencias.** Renders con encuadre automático (`framed_shot`), miniatura con fondo transparente
+   y sombra (*shadow catcher*) y despliegue UV dibujado sobre la AO.
+
+## Productos
+
+| Producto | Técnicas destacadas |
+| --- | --- |
+| Portátil | Booleanas (teclado, touchpad, muesca, puertos), 79 teclas con bisel, tapa como nodo con pivote en la bisagra, aluminio cepillado |
+| Teléfono | Materiales por orientación de cara (vidrio frontal, vidrio trasero esmerilado, marco de titanio), lentes por torno, botones-píldora, puerto y altavoz por booleanas, soporte de acrílico translúcido con ranura inclinada |
+| Tablet | Biseles asimétricos, atril colocado con la misma matriz que la tablet (apoyo exacto), lápiz por torno |
+| Reloj | Corona moleteada (torno con estrías), cristal con canto curvo, correa deportiva como *sweep* cerrado alrededor del cojín, tela horneada |
+| Cámara | Corte con plano (placa superior metálica / cuero), visor afinado, diales y anillos de zoom/enfoque estriados, cuero Voronoi horneado a normales |
+| Audífonos | Formas orgánicas sin modelado a mano: diadema y horquillas elípticas por *sweep*, copas ovaladas por torno + escala, almohadillas toroidales, soporte de exhibición |
+
+Las pantallas (portátil, teléfono, tablet, reloj) son paneles con UV 0..1: en la web se sustituyen
+por las texturas procedurales de `src/utils/proceduralTextures.js`.

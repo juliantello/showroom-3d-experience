@@ -23,7 +23,8 @@ npm run dev       # http://localhost:5173
 | `npm run build`   | Build de producción en `dist/`                     |
 | `npm run preview` | Sirve el build de producción                       |
 | `npm run lint`    | Análisis estático con ESLint                       |
-| `npm test`        | Pruebas de colisiones, mobiliario, movimiento, datos y perspectivas (`node:test`) |
+| `npm test`        | Pruebas de colisiones, mobiliario, movimiento, datos, perspectivas y modelos GLB (`node:test`) |
+| `npm run model:laptop` | Regenera el portátil con Blender 4.5 (ver `blender/README.md`) |
 
 ## Controles
 
@@ -50,7 +51,7 @@ src/
     ui/                   # Interfaz 2D: bienvenida, layout, ayuda de controles, panel de producto
     scene/                # Canvas, sala, luces, exhibidores, rótulos y animación
       store/              # Ambientación de tienda: letrero, pantallas, mostrador, estanterías
-    products/             # Modelos 3D de los productos (geometrías básicas)
+    products/             # Productos 3D: GLB de Blender (portátil) y geometrías básicas
     camera/               # Cámara principal (posición/orientación inicial)
     navigation/           # Controles en primera persona
   config/                 # Medidas y parámetros: sala, cámara, navegación, animación
@@ -59,6 +60,8 @@ src/
   utils/                  # Colisiones, perspectivas de cámara, audio, texturas procedurales y assets
   styles/                 # Estilos globales y variables
 public/images/            # Renders de los propios modelos 3D (bienvenida y panel)
+public/models/            # Modelos GLB exportados desde Blender
+blender/                  # Pipeline de modelado: scripts bpy, .blend, texturas horneadas y renders
 tests/                    # Pruebas automatizadas (node --test)
 docs/                     # Documentación de entregas
 ```

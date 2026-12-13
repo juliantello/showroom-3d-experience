@@ -1,0 +1,165 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { PRODUCTS, getPedestal } from '../src/data/products.js'
+
+/**
+ * Modelos GLB generados con Blender (hitos M1-M2, proyecto/blender/).
+ * Se lee el GLB sin navegador: cabecera de 12 bytes y fragmento JSON. La
+ * geometría va comprimida con Draco, pero cada accesor de posición conserva
+ * su caja (min/max) y su número de elementos, así que se pueden comprobar
+ * medidas, triángulos y estructura. Las UV (0..1) se validan en Blender
+ * antes de exportar (pipeline.check_uv_range).
+ */
+const MAX_MODEL_BYTES = 1.5 * 1024 * 1024
+const MAX_TOTAL_BYTES = 5 * 1024 * 1024
+const MAX_TRIANGLES = 30000
+
+/** Nodos y pantallas que espera la web de cada modelo. */
+const MODELS = {
+  laptop: { nodes: ['Base', 'Keyboard', 'Lid', 'Screen'], screens: ['Screen'] },
+  phone: { nodes: ['Phone', 'Stand', 'Screen'], screens: ['Screen'] },
+  tablet: { nodes: ['Tablet', 'Stand', 'Pencil', 'Screen'], screens: ['Screen'] },
+  smartwatch: { nodes: ['Watch', 'Display', 'Screen'], screens: ['Screen'] },
+  camera: { nodes: ['Camera'], screens: [] },
+  headphones: { nodes: ['Headphones', 'Stand'], screens: [] },
+}
+
+const fileUrl = (name) => new URL(`../public/models/${name}.glb`, import.meta.url)
+
+function readGlb(name) {
+  const buffer = readFileSync(fileUrl(name))
+  assert.equal(buffer.toString('utf8', 0, 4), 'glTF', `${name}: cabecera GLB`)
+  assert.equal(buffer.readUInt32LE(4), 2, `${name}: glTF 2.0`)
+  const jsonLength = buffer.readUInt32LE(12)
+  return JSON.parse(buffer.toString('utf8', 20, 20 + jsonLength))
+}
+
+// --- Transformaciones de nodos (TRS) para calcular la caja en el mundo ---
+const rotate = ([x, y, z], [qx, qy, qz, qw]) => {
+  const tx = 2 * (qy * z - qz * y)
+  const ty = 2 * (qz * x - qx * z)
+  const tz = 2 * (qx * y - qy * x)
+  return [x + qw * tx + (qy * tz - qz * ty), y + qw * ty + (qz * tx - qx * tz), z + qw * tz + (qx * ty - qy * tx)]
+}
+const applyNode = (point, node) => {
+  const [sx, sy, sz] = node.scale ?? [1, 1, 1]
+  const [x, y, z] = rotate([point[0] * sx, point[1] * sy, point[2] * sz], node.rotation ?? [0, 0, 0, 1])
+  const [tx, ty, tz] = node.translation ?? [0, 0, 0]
+  return [x + tx, y + ty, z + tz]
+}
+
+/** Caja en el mundo de cada nodo con malla: { name, min, max }. */
+function nodeBounds(gltf) {
+  const parent = new Map()
+  gltf.nodes.forEach((node, index) => (node.children ?? []).forEach((child) => parent.set(child, index)))
+  return gltf.nodes.flatMap((node, index) => {
+    if (node.mesh === undefined) return []
+    const min = [Infinity, Infinity, Infinity]
+    const max = [-Infinity, -Infinity, -Infinity]
+    for (const primitive of gltf.meshes[node.mesh].primitives) {
+      const { min: lo, max: hi } = gltf.accessors[primitive.attributes.POSITION]
+      for (let corner = 0; corner < 8; corner++) {
+        let point = [0, 1, 2].map((axis) => ((corner >> axis) & 1 ? hi[axis] : lo[axis]))
+        for (let n = index; n !== undefined; n = parent.get(n)) point = applyNode(point, gltf.nodes[n])
+        point.forEach((value, axis) => {
+          min[axis] = Math.min(min[axis], value)
+          max[axis] = Math.max(max[axis], value)
+        })
+      }
+    }
+    return [{ name: node.name, min, max }]
+  })
+}
+
+const models = Object.fromEntries(Object.keys(MODELS).map((name) => [name, readGlb(name)]))
+
+test('los modelos respetan el presupuesto de tamaño (cada uno y en total)', () => {
+  let total = 0
+  for (const name of Object.keys(MODELS)) {
+    const { size } = statSync(fileUrl(name))
+    total += size
+    assert.ok(size < MAX_MODEL_BYTES, `${name}: ${(size / 1024).toFixed(0)} KB`)
+  }
+  assert.ok(total < MAX_TOTAL_BYTES, `total ${(total / 1024).toFixed(0)} KB`)
+})
+
+test('cada producto del catálogo tiene su modelo GLB', () => {
+  for (const product of PRODUCTS) assert.ok(MODELS[product.type], `sin modelo para ${product.type}`)
+})
+
+for (const [name, spec] of Object.entries(MODELS)) {
+  const gltf = models[name]
+  const nodeNames = new Set(gltf.nodes.map((node) => node.name))
+  const materialByName = new Map(gltf.materials.map((material) => [material.name, material]))
+
+  test(`${name}: nodos y pantallas esperados`, () => {
+    for (const node of spec.nodes) assert.ok(nodeNames.has(node), `falta el nodo ${node}`)
+    for (const screen of spec.screens) {
+      assert.ok(materialByName.has(screen), `falta el material ${screen}`)
+      const primitives = gltf.meshes.flatMap((mesh) => mesh.primitives)
+      const primitive = primitives.find((p) => gltf.materials[p.material].name === screen)
+      assert.ok(primitive?.attributes.TEXCOORD_0, `${screen} sin UV`)
+    }
+  })
+
+  test(`${name}: apoya en y = 0 y su huella cabe en el exhibidor`, () => {
+    const product = PRODUCTS.find((p) => p.type === name)
+    const boxes = nodeBounds(gltf)
+    const lowest = Math.min(...boxes.map((box) => box.min[1]))
+    assert.ok(Math.abs(lowest) < 0.003, `base en y = ${lowest.toFixed(4)}`)
+    // Huella: piezas que tocan el exhibidor (lo que está en el aire, como la tapa abierta, puede sobresalir).
+    for (const box of boxes.filter((b) => b.min[1] < 0.01)) {
+      const reach = Math.hypot(Math.max(-box.min[0], box.max[0]), Math.max(-box.min[2], box.max[2]))
+      assert.ok(reach <= getPedestal(product).radius, `${box.name}: alcance ${reach.toFixed(3)} m`)
+    }
+  })
+
+  test(`${name}: materiales PBR con oclusión horneada`, () => {
+    for (const material of gltf.materials) {
+      if (spec.screens.includes(material.name)) continue
+      assert.ok(material.occlusionTexture, `${material.name} sin oclusión`)
+    }
+  })
+
+  test(`${name}: triángulos, tangentes, UV y compresión Draco`, () => {
+    let triangles = 0
+    for (const mesh of gltf.meshes) {
+      for (const primitive of mesh.primitives) {
+        triangles += gltf.accessors[primitive.indices].count / 3
+        assert.ok(primitive.attributes.TANGENT, `${mesh.name} sin tangentes`)
+        assert.ok(primitive.attributes.TEXCOORD_0, `${mesh.name} sin UV`)
+        assert.ok(primitive.extensions?.KHR_draco_mesh_compression, `${mesh.name} sin Draco`)
+      }
+    }
+    assert.ok(triangles < MAX_TRIANGLES, `${triangles} triángulos`)
+    const supported = new Set(['EXT_texture_webp', 'KHR_draco_mesh_compression'])
+    for (const extension of gltf.extensionsRequired ?? []) assert.ok(supported.has(extension), extension)
+  })
+}
+
+test('portátil: la tapa pivota en la bisagra con la inclinación anterior (-0,28 rad)', () => {
+  const lid = models.laptop.nodes.find((node) => node.name === 'Lid')
+  const [qx, qy, qz, qw] = lid.rotation
+  assert.ok(Math.abs(2 * Math.atan2(qx, qw) + 0.28) < 1e-4)
+  assert.ok(Math.abs(qy) < 1e-6 && Math.abs(qz) < 1e-6)
+  assert.ok(lid.translation[2] < -0.28, 'bisagra en la parte trasera (-Z)')
+  const screen = models.laptop.nodes.findIndex((node) => node.name === 'Screen')
+  assert.deepEqual(lid.children, [screen])
+})
+
+test('portátil: la base conserva las medidas de la versión procedural (0,90 × 0,60 m)', () => {
+  const gltf = models.laptop
+  const base = gltf.nodes.find((node) => node.name === 'Base')
+  const boxes = gltf.meshes[base.mesh].primitives.map((p) => gltf.accessors[p.attributes.POSITION])
+  const width = Math.max(...boxes.map((b) => b.max[0])) - Math.min(...boxes.map((b) => b.min[0]))
+  const depth = Math.max(...boxes.map((b) => b.max[2])) - Math.min(...boxes.map((b) => b.min[2]))
+  assert.ok(Math.abs(width - 0.9) < 0.003, `ancho ${width}`)
+  assert.ok(Math.abs(depth - 0.6) < 0.01, `fondo ${depth}`)
+})
+
+test('el decodificador de Draco se sirve localmente', () => {
+  for (const file of ['draco_decoder.wasm', 'draco_wasm_wrapper.js']) {
+    assert.ok(existsSync(new URL(`../public/draco/${file}`, import.meta.url)), `falta public/draco/${file}`)
+  }
+})

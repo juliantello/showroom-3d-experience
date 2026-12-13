@@ -11,7 +11,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py",
+    "model:laptop": "node blender/run.mjs laptop.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
