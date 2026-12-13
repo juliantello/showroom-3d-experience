@@ -24,8 +24,10 @@ const move = new THREE.Vector3()
  *   `walkable` (vista aérea), el teclado no mueve la cámara.
  * - inputEnabled: si es false (interfaz HTML con el foco, p. ej. Configuración),
  *   el teclado no mueve la cámara.
+ * - travelOnMount: viajar al punto de vista al montarse. Se usa al pasar del
+ *   modo avatar a Vista libre, cuando la cámara no está en la entrada.
  */
-export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled = true }) {
+export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled = true, travelOnMount = false }) {
   const domElement = useThree((state) => state.gl.domElement)
   const keys = useKeyboardControls(inputEnabled)
   const drag = useMouseDrag(domElement)
@@ -34,8 +36,9 @@ export default function PlayerControls({ viewpoint, resetToken = 0, inputEnabled
   const transition = useRef(null)
 
   // Cada cambio de punto de vista (o reinicio) solicita un viaje de cámara.
-  // El primer montaje se omite: ShowroomCamera ya ubica la cámara en la entrada.
-  const isFirstRequest = useRef(true)
+  // El primer montaje se omite: ShowroomCamera ya ubica la cámara en la entrada
+  // (salvo con travelOnMount).
+  const isFirstRequest = useRef(!travelOnMount)
   useEffect(() => {
     if (isFirstRequest.current) {
       isFirstRequest.current = false

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_MODE, EXPERIENCE_MODES } from '../src/config/sceneConfig.js'
+import { DEFAULT_MODE, EXPERIENCE_MODES, MODE_OPTIONS } from '../src/config/sceneConfig.js'
 import { getKeyAction, getMovementAction, isTypingTarget } from '../src/utils/keyboard.js'
 
 // Eventos simulados: solo las propiedades que leen las funciones.
@@ -37,7 +37,8 @@ test('E y Esc son acciones; la repetición automática se ignora', () => {
   assert.equal(getKeyAction(key('KeyE', { target: { tagName: 'INPUT' } })), null)
 })
 
-test('el modo por defecto conserva la navegación de los Sprint 1 y 2', () => {
-  assert.equal(DEFAULT_MODE, EXPERIENCE_MODES.free)
-  assert.ok(Object.values(EXPERIENCE_MODES).includes(EXPERIENCE_MODES.avatar))
+test('el modo por defecto es el recorrido con avatar y la Vista libre sigue disponible', () => {
+  assert.equal(DEFAULT_MODE, EXPERIENCE_MODES.avatar)
+  assert.ok(Object.values(EXPERIENCE_MODES).includes(EXPERIENCE_MODES.free))
+  assert.ok(MODE_OPTIONS[EXPERIENCE_MODES.free] && MODE_OPTIONS[EXPERIENCE_MODES.avatar])
 })

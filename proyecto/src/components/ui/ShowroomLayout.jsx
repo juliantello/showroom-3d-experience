@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { APP_INFO } from '../../data/appInfo.js'
 import { findProductById } from '../../data/products.js'
-import { DEFAULT_LIGHTING, DEFAULT_MODE, DEFAULT_VIEWPOINT, VIEWPOINTS } from '../../config/sceneConfig.js'
+import { DEFAULT_LIGHTING, DEFAULT_MODE, DEFAULT_VIEWPOINT, EXPERIENCE_MODES, VIEWPOINTS } from '../../config/sceneConfig.js'
 import { useShowroomSound } from '../../hooks/useShowroomSound.js'
 import { useActionKeys } from '../../hooks/useActionKeys.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
@@ -98,7 +98,11 @@ export default function ShowroomLayout({ onExit }) {
           mode={settings.mode}
           controlsEnabled={controlsEnabled}
         />
-        <ControlsHelp walkable={viewpoint.walkable} viewLabel={viewpoint.label} />
+        <ControlsHelp
+          walkable={viewpoint.walkable}
+          viewLabel={viewpoint.label}
+          avatarMode={settings.mode === EXPERIENCE_MODES.avatar}
+        />
         <ProductPanel product={selectedProduct} onClose={clearSelection} />
       </main>
 

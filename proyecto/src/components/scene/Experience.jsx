@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import ShowroomCamera from '../camera/ShowroomCamera.jsx'
 import PlayerControls from '../navigation/PlayerControls.jsx'
 import Lights from './Lights.jsx'
@@ -12,6 +12,7 @@ import { PHYSICS_DEBUG } from '../../config/debug.js'
 
 // Rapier (WASM) se descarga solo cuando se usa la física.
 const PhysicsLayer = lazy(() => import('../physics/PhysicsLayer.jsx'))
+const AvatarController = lazy(() => import('../avatar/AvatarController.jsx'))
 
 /**
  * Composición de la escena: cámara, navegación, luces, sala, exterior y exhibidores.
@@ -23,6 +24,10 @@ const PhysicsLayer = lazy(() => import('../physics/PhysicsLayer.jsx'))
  * La física (Rapier) se monta solo en el modo avatar, o con ?fisica en la URL
  * para ver los colliders. Tiene su propio Suspense: mientras se descarga el
  * motor, el resto de la escena sigue visible.
+ *
+ * Si el usuario cambia a Vista libre durante la sesión, la cámara está donde
+ * la dejó el avatar (quizá fuera de la sala): PlayerControls viaja entonces
+ * a la perspectiva elegida (travelOnMount).
  */
 export default function Experience({
   selectedId,
@@ -33,20 +38,37 @@ export default function Experience({
   mode = DEFAULT_MODE,
   controlsEnabled = true,
 }) {
-  const physicsEnabled = mode === EXPERIENCE_MODES.avatar || PHYSICS_DEBUG
+  const isAvatarMode = mode === EXPERIENCE_MODES.avatar
+  const physicsEnabled = isAvatarMode || PHYSICS_DEBUG
+
+  // ¿Ha cambiado el modo desde el montaje? (patrón de React para derivar
+  // estado de un cambio de props, sin efectos).
+  const [previousMode, setPreviousMode] = useState(mode)
+  const [modeChanged, setModeChanged] = useState(false)
+  if (mode !== previousMode) {
+    setPreviousMode(mode)
+    setModeChanged(true)
+  }
 
   return (
     <>
       <ShowroomCamera />
       {mode === EXPERIENCE_MODES.free && (
-        <PlayerControls viewpoint={viewpoint} resetToken={resetToken} inputEnabled={controlsEnabled} />
+        <PlayerControls
+          viewpoint={viewpoint}
+          resetToken={resetToken}
+          inputEnabled={controlsEnabled}
+          travelOnMount={modeChanged}
+        />
       )}
       <Lights preset={lighting} />
       <Room />
       <Exterior />
       {physicsEnabled && (
         <Suspense fallback={null}>
-          <PhysicsLayer debug={PHYSICS_DEBUG} />
+          <PhysicsLayer debug={PHYSICS_DEBUG}>
+            {isAvatarMode && <AvatarController inputEnabled={controlsEnabled} resetToken={resetToken} />}
+          </PhysicsLayer>
         </Suspense>
       )}
       <StoreDecor />

@@ -65,6 +65,11 @@
   border: none;
 }
 
+/* Grupo no aplicable al modo actual (p. ej. perspectivas en modo avatar). */
+.settings__group:disabled .settings__options {
+  opacity: 0.5;
+}
+
 .settings__legend {
   margin-bottom: 8px;
   padding: 0;

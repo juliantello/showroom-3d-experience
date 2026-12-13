@@ -103,14 +103,56 @@ export const DEFAULT_VIEWPOINT = 'entrance'
 /**
  * Modos de recorrido. Solo un modo controla la cámara a la vez.
  * - free: navegación en primera persona de los Sprint 1 y 2 (PlayerControls).
- * - avatar: recorrido en tercera persona (Sprint 3, en construcción).
+ * - avatar: recorrido en tercera persona con física (Sprint 3).
  */
 export const EXPERIENCE_MODES = {
   free: 'free',
   avatar: 'avatar',
 }
 
-export const DEFAULT_MODE = EXPERIENCE_MODES.free
+export const DEFAULT_MODE = EXPERIENCE_MODES.avatar
+
+/** Textos de cada modo para el diálogo de Configuración. */
+export const MODE_OPTIONS = {
+  [EXPERIENCE_MODES.avatar]: {
+    label: 'Recorrido con avatar',
+    description: 'Camina con un personaje desde la entrada exterior',
+  },
+  [EXPERIENCE_MODES.free]: {
+    label: 'Vista libre',
+    description: 'Primera persona dentro de la sala, con perspectivas predefinidas',
+  },
+}
+
+/**
+ * Avatar del modo de recorrido (Sprint 3, H4). Unidades en metros y segundos.
+ * - spawn: posición de los pies y orientación inicial (yaw 0 = mirando hacia -Z,
+ *   la misma convención que la cámara). Empieza en la acera, frente a la entrada.
+ * - radius / halfHeight: cápsula de colisión; altura total = 2 · (halfHeight + radius).
+ * - skin: separación que mantiene el controlador de personaje con los obstáculos.
+ * - acceleration / deceleration: cambio de velocidad por segundo (m/s²).
+ * - turnDamping: rapidez con que el avatar gira hacia la dirección de avance.
+ * - camera*: cámara de seguimiento provisional (la tercera persona completa es el H5).
+ */
+export const AVATAR = {
+  spawn: { position: [0, 0.05, 9], yaw: 0 },
+  radius: 0.3,
+  halfHeight: 0.55,
+  skin: 0.02,
+  walkSpeed: 2.2,
+  acceleration: 10,
+  deceleration: 14,
+  turnDamping: 12,
+  gravity: 9.81,
+  maxFallSpeed: 20,
+  stepHeight: 0.15,
+  snapToGround: 0.2,
+  maxSlope: (45 * Math.PI) / 180,
+  cameraYaw: 0,
+  cameraOffset: [0, 1.4, 3.6],
+  cameraTargetHeight: 1.3,
+  cameraDamping: 6,
+}
 
 /** Duración (s) de la transición suave entre puntos de vista. */
 export const VIEW_TRANSITION_DURATION = 1.1
