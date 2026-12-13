@@ -5,6 +5,7 @@ import ProductLabel from './ProductLabel.jsx'
 import AnimatedProduct from './AnimatedProduct.jsx'
 import { PRODUCT_COMPONENTS } from '../products/index.js'
 import { getPedestal } from '../../data/products.js'
+import { SHOW_PRODUCT_LABELS } from '../../config/sceneConfig.js'
 
 /**
  * Píxeles que puede moverse el puntero entre pointerdown y pointerup
@@ -14,7 +15,8 @@ import { getPedestal } from '../../data/products.js'
 const CLICK_DRAG_TOLERANCE = 4
 
 /**
- * Agrupa un exhibidor, el producto que se apoya sobre él y su rótulo.
+ * Agrupa un exhibidor, el producto que se apoya sobre él y su rótulo (opcional,
+ * SHOW_PRODUCT_LABELS).
  * Gestiona la interacción (HU05): hover (cursor y resaltado) y clic (selección).
  * Los eventos son de React Three Fiber, que hace el raycasting internamente.
  */
@@ -59,11 +61,13 @@ export default function ProductDisplay({ product, isSelected, onSelect, animatio
         </AnimatedProduct>
       </group>
 
-      <ProductLabel
-        text={product.name}
-        active={isSelected}
-        position={[0, pedestal.height + (product.labelOffset ?? pedestal.labelOffset), 0]}
-      />
+      {SHOW_PRODUCT_LABELS && (
+        <ProductLabel
+          text={product.name}
+          active={isSelected}
+          position={[0, pedestal.height + (product.labelOffset ?? pedestal.labelOffset), 0]}
+        />
+      )}
     </group>
   )
 }

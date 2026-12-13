@@ -40,7 +40,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | M1 | Pipeline de modelado con el portátil: script bpy → topología → UV → PBR → bake → GLB → `useGLTF` | Implementado y probado por el usuario ("se ve bien"); **sin commit** |
 | M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | **Implementado, sin commit**; falta prueba manual |
 | M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
-| M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB | Propuesto en resumen; falta propuesta detallada y aprobación |
+| M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
 | H5 | Cámara en tercera persona completa (órbita + colisión de cámara) | Pendiente |
 | H6 | Sustituir cápsula por RobotExpressive con animaciones idle/walk | Pendiente |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
@@ -73,7 +73,19 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   teléfono). `storeLayout.js`: `SHELVES` con `theme` y `shelf-front`, `SHELF_THEMES`, `VITRINE_INTERIOR`.
   Pruebas: `tests/vitrines.test.js` + vitrina en `models.test.js`. `npm test` 92/92, lint y build OK.
   `blender/out/textures/` está ignorado en git (se regenera con `npm run models`).
-- Siguiente paso: prueba manual de M1/M2/M3 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
+- Rótulos flotantes de los productos (HU12) desactivados a petición del usuario (2026-12-12):
+  `SHOW_PRODUCT_LABELS = false` en `sceneConfig.js`; `ProductLabel.jsx` se conserva. El nombre sigue en el panel.
+- M4 paso 1 (2026-12-13): `blender/lib/catalog_items.py` (9 productos sueltos, 7 cajas con UV de troquel hechas a mano,
+  atlas de arte compuesto en una escena ortográfica con texto, fotos de producto y código de barras) y
+  `blender/catalog.py` (renders `catalogo_hoja/detalle/cajas/empaques.png`, guarda `out/catalog.blend`). Mando por
+  subdivisión.
+- M4 paso 2 (2026-12-13): `blender/stock.py` arma las 3 vitrinas (`LAYOUTS` declarativo; valida choques e interior),
+  une por material y hornea AO en UV1 → `public/models/stock-{phones,audio,gaming}.glb` (≈0,5 / 0,9 / 1,25 MB;
+  7k / 34k / 43k triángulos; 4 / 8 / 9 primitivas). Etiquetas con nombre (sin precio) en el atlas de cajas.
+  `Vitrine.jsx` carga `stock-<tema>` como hijo del GLB de la vitrina (cajas provisionales eliminadas).
+  Pruebas en `models.test.js` (presupuesto total 6 MB, hoy 5,3 MB). `npm test` 111/111, lint y build OK.
+  `npm run models` = 6 productos + vitrina + catálogo + contenido (~8 min).
+- Siguiente paso: prueba manual de M1–M4 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
   y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 
 ## Comandos

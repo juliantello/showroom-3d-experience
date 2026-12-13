@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
-import { SHELF_SIZE, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
+import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
 
 /**
- * Modelos GLB generados con Blender (hitos M1-M3, proyecto/blender/).
+ * Modelos GLB generados con Blender (hitos M1-M4, proyecto/blender/).
  * Se lee el GLB sin navegador: cabecera de 12 bytes y fragmento JSON. La
  * geometría va comprimida con Draco, pero cada accesor de posición conserva
  * su caja (min/max) y su número de elementos, así que se pueden comprobar
@@ -13,7 +13,7 @@ import { SHELF_SIZE, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
  * antes de exportar (pipeline.check_uv_range).
  */
 const MAX_MODEL_BYTES = 1.5 * 1024 * 1024
-const MAX_TOTAL_BYTES = 5 * 1024 * 1024
+const MAX_TOTAL_BYTES = 6 * 1024 * 1024
 const MAX_TRIANGLES = 30000
 
 /** Nodos y pantallas que espera la web de cada modelo. */
@@ -32,6 +32,17 @@ const MODELS = {
  */
 const FURNITURE = {
   vitrine: { nodes: ['Cabinet', 'Frame', 'Glass', 'ShelfGlass', 'Sign'], screens: ['Sign'], replaced: ['Glass'] },
+}
+
+/**
+ * Contenido de las vitrinas (M4, blender/stock.py): un nodo unido por material
+ * (static batching), así que admite más triángulos que un producto suelto.
+ */
+const STOCK_THEMES = ['phones', 'audio', 'gaming']
+const MAX_STOCK_TRIANGLES = 50000
+const MAX_STOCK_DRAW_CALLS = 10
+for (const theme of STOCK_THEMES) {
+  FURNITURE[`stock-${theme}`] = { nodes: ['Stock'], screens: [], maxTriangles: MAX_STOCK_TRIANGLES }
 }
 
 const ALL_MODELS = { ...MODELS, ...FURNITURE }
@@ -143,7 +154,7 @@ for (const [name, spec] of Object.entries(ALL_MODELS)) {
         assert.ok(primitive.extensions?.KHR_draco_mesh_compression, `${mesh.name} sin Draco`)
       }
     }
-    assert.ok(triangles < MAX_TRIANGLES, `${triangles} triángulos`)
+    assert.ok(triangles < (spec.maxTriangles ?? MAX_TRIANGLES), `${triangles} triángulos`)
     const supported = new Set(['EXT_texture_webp', 'KHR_draco_mesh_compression'])
     for (const extension of gltf.extensionsRequired ?? []) assert.ok(supported.has(extension), extension)
   })
@@ -193,3 +204,38 @@ test('vitrina: las repisas de vidrio están a las alturas de VITRINE_INTERIOR', 
   assert.ok(Math.abs(shelves.min[1] - (glassLevels[0] - 0.006)) < 0.001, `repisa inferior en ${shelves.min[1]}`)
   assert.ok(shelves.max[2] >= VITRINE_INTERIOR.front, 'la repisa llega hasta el frente útil')
 })
+
+test('cada vitrina tiene su GLB de contenido', () => {
+  for (const theme of Object.keys(SHELF_THEMES)) assert.ok(STOCK_THEMES.includes(theme), `sin contenido para ${theme}`)
+})
+
+for (const theme of STOCK_THEMES) {
+  const gltf = models[`stock-${theme}`]
+
+  test(`stock-${theme}: un solo nodo en el origen de la vitrina, una primitiva por material`, () => {
+    const meshNodes = gltf.nodes.filter((node) => node.mesh !== undefined)
+    assert.equal(meshNodes.length, 1)
+    const [node] = meshNodes
+    assert.ok(!node.translation && !node.rotation && !node.scale, 'transformación identidad')
+    const primitives = gltf.meshes[node.mesh].primitives
+    assert.ok(primitives.length <= MAX_STOCK_DRAW_CALLS, `${primitives.length} llamadas de dibujo`)
+    assert.equal(new Set(primitives.map((p) => p.material)).size, primitives.length, 'materiales sin repetir')
+  })
+
+  test(`stock-${theme}: todo cabe en el interior de la vitrina`, () => {
+    const [box] = nodeBounds(gltf)
+    const { levels, clearHeight, halfWidth, back, front } = VITRINE_INTERIOR
+    assert.ok(Math.abs(box.min[1] - levels[0]) < 0.001, `apoya en el piso interior (y = ${box.min[1]})`)
+    assert.ok(box.max[1] <= levels.at(-1) + clearHeight + 0.001, `alto ${box.max[1]}`)
+    assert.ok(box.min[0] >= -halfWidth && box.max[0] <= halfWidth, `ancho ${box.min[0]}..${box.max[0]}`)
+    assert.ok(box.min[2] >= back - 0.001 && box.max[2] <= front + 0.001, `fondo ${box.min[2]}..${box.max[2]}`)
+  })
+
+  test(`stock-${theme}: cajas con arte en UV 0 y oclusión en UV 1`, () => {
+    const packaging = gltf.materials.find((material) => material.name === 'Packaging')
+    assert.ok(packaging, 'falta el material de las cajas')
+    assert.equal(packaging.pbrMetallicRoughness.baseColorTexture.texCoord ?? 0, 0)
+    for (const material of gltf.materials) assert.equal(material.occlusionTexture.texCoord, 1, material.name)
+    for (const primitive of gltf.meshes[0].primitives) assert.ok(primitive.attributes.TEXCOORD_1)
+  })
+}

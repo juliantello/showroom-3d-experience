@@ -49,6 +49,13 @@ export const ANIMATION = {
 }
 
 /**
+ * Rótulos flotantes sobre los productos (HU12, Sprint 1-2). Desactivados a
+ * petición del usuario (2026-12-12): el nombre ya aparece en el panel de
+ * información. ProductLabel.jsx se conserva; basta con volver a true.
+ */
+export const SHOW_PRODUCT_LABELS = false
+
+/**
  * Tipos de exhibidor. Cada producto indica cuál usa (`pedestal` en products.js).
  * - standard: productos grandes (fila del fondo).
  * - compact: productos pequeños (fila delantera); más bajo para quedar por debajo

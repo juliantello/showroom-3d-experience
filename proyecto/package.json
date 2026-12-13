@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test tests/",
-    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py",
+    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py catalog.py stock.py",
     "model:laptop": "node blender/run.mjs laptop.py"
   },
   "dependencies": {

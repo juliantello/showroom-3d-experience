@@ -24,6 +24,8 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `laptop.py` | Portátil (hito M1) |
 | `phone.py`, `tablet.py`, `smartwatch.py`, `camera.py`, `headphones.py` | Resto de productos (hito M2) |
 | `vitrine.py` | Vitrina de pared con puertas de vidrio (hito M3) |
+| `lib/catalog_items.py`, `catalog.py` | Productos de catálogo y cajas con marcas ficticias (hito M4): troqueles con UV a mano y atlas de arte renderizado; `catalog.py` genera la hoja de revisión |
+| `stock.py` | Contenido de cada vitrina (M4): distribución validada (sin choques, dentro del interior), unión por material (*static batching*), AO en un segundo canal UV → `public/models/stock-<tema>.glb` |
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
 | `out/textures/` | Texturas horneadas en PNG |
@@ -65,6 +67,8 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | Reloj | Corona moleteada (torno con estrías), cristal con canto curvo, correa deportiva como *sweep* cerrado alrededor del cojín, tela horneada |
 | Cámara | Corte con plano (placa superior metálica / cuero), visor afinado, diales y anillos de zoom/enfoque estriados, cuero Voronoi horneado a normales |
 | Audífonos | Formas orgánicas sin modelado a mano: diadema y horquillas elípticas por *sweep*, copas ovaladas por torno + escala, almohadillas toroidales, soporte de exhibición |
+| Catálogo (M4) | Mando por **subdivisión** (contorno extruido con bucles de soporte + *Subdivision Surface*), mouse de medio elipsoide, parlantes por torno, teclado de 68 teclas; cajas con **UV hecha a mano desde el troquel** y arte compuesto en una escena ortográfica (texto 3D, foto renderizada del producto, código de barras); etiquetas de nombre en el mismo atlas |
+| Contenido de vitrinas (M4) | 133 piezas en 3 vitrinas unidas en un objeto por vitrina: 4–9 primitivas (llamadas de dibujo) en vez de cientos; **dos canales UV** (arte en UV0, oclusión en UV1) |
 | Vitrina (M3) | Mueble de 2,4 × 0,5 × 2,0 m: zócalo con LED, parantes y rieles de aluminio cepillado, puertas corredizas de vidrio con tiradores y cerradura, vidrio con espesor (*Solidify*), repisas de vidrio con perfil LED, fondo de madera procedural horneada a color/rugosidad/normales, letrero por categoría; estudio de render escalado (`build_studio(scale)`) |
 
 Las pantallas (portátil, teléfono, tablet, reloj) y el letrero de la vitrina son paneles con UV 0..1: en
