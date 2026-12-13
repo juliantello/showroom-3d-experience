@@ -25,7 +25,8 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 - Física con `@react-three/rapier`, solo en modo avatar (o con `?fisica` en la URL para ver colliders).
   Se carga con `lazy()`; los colliders fijos se generan desde datos en `src/physics/colliderLayout.js`.
 - Avatar: controlador de personaje **cinemático** con cápsula (no cuerpo dinámico).
-  Modelo final: **RobotExpressive** (CC0, ejemplos de three.js) — se integra en el H6.
+  Modelo final (decisión del usuario 2026-12-13: "no quiero un robot"): **persona realista** generada
+  con MPFB2 (recursos CC0) y animaciones propias por script en `blender/avatar.py` — sin Mixamo.
 - Modos (`EXPERIENCE_MODES` en `src/config/sceneConfig.js`): `avatar` (por defecto) y `free`; se cambian en Configuración.
 - Lógica pura y testeable en `src/utils/` y `src/physics/`; pruebas con `node:test` en `proyecto/tests/`.
 - Puerta corrediza de dos hojas en el hueco `ENTRANCE` de la fachada (H7).
@@ -42,7 +43,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
 | M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
 | H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | **Implementado, sin commit**; falta prueba manual |
-| H6 | Sustituir cápsula por RobotExpressive con animaciones idle/walk | Pendiente |
+| H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | **Paso 1 implementado, sin commit**; paso 2 pendiente |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
 | H8–H12 | Sprint 4: proximidad, tecla E, panel, animaciones por producto, inspección, optimización y presentación (HU23–HU29) | Pendiente — concretar el plan con el usuario |
 
@@ -91,6 +92,14 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   OJO: en rapier3d-compat 0.12 `castShape` ignora `EXCLUDE_SENSORS`; se filtra con predicado `!isSensor()`
   (verificado en Node con los colliders reales). Sin recentrado automático (con movimiento relativo a la cámara
   haría caminar en círculos al usar A/D). Pruebas `tests/thirdPersonCamera.test.js`. `npm test` 120/120.
+- H6 paso 1 (2026-12-13): `blender/avatar.py` → `public/models/avatar.glb` (778 KB, 27 896 triángulos, 7 primitivas,
+  esqueleto `game_engine` de 53 huesos, 1,77 m, frente −Z). Requiere MPFB2 2.0.18 + `makehuman_system_assets_cc0`
+  instalados en Blender (instrucciones y verificación de licencias en `blender/README.md`). Clips `Walk` (1 s,
+  hecho para 1,6 m/s: pies sin patinar a esa velocidad) e `Idle` (4 s). Pelo/cejas/pestañas con alfa MASK.
+  Presupuesto total de modelos 6 → 8 MB (aprobado). Tests de avatar en `models.test.js`. `npm test` 123/123, lint OK.
+  Paso 2 (pendiente): `HumanAvatar.jsx` (useGLTF + useAnimations, respaldo = cápsula), `utils/avatarAnimation.js`
+  (mezcla Idle/Walk y timeScale = velocidad / 1,6), opacidad con mallas con piel; decidir `AVATAR.walkSpeed`
+  (hoy 2,2 m/s → el clip iría a ×1,375).
 - Siguiente paso: prueba manual de M1–M4 y H5 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
   y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 

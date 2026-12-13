@@ -5,7 +5,7 @@ import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
 
 /**
- * Modelos GLB generados con Blender (hitos M1-M4, proyecto/blender/).
+ * Modelos GLB generados con Blender (hitos M1-M4 y H6, proyecto/blender/).
  * Se lee el GLB sin navegador: cabecera de 12 bytes y fragmento JSON. La
  * geometría va comprimida con Draco, pero cada accesor de posición conserva
  * su caja (min/max) y su número de elementos, así que se pueden comprobar
@@ -13,7 +13,7 @@ import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLay
  * antes de exportar (pipeline.check_uv_range).
  */
 const MAX_MODEL_BYTES = 1.5 * 1024 * 1024
-const MAX_TOTAL_BYTES = 6 * 1024 * 1024
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024 // 6 MB hasta el H6; el avatar subió el presupuesto
 const MAX_TRIANGLES = 30000
 
 /** Nodos y pantallas que espera la web de cada modelo. */
@@ -46,6 +46,20 @@ for (const theme of STOCK_THEMES) {
 }
 
 const ALL_MODELS = { ...MODELS, ...FURNITURE }
+
+/**
+ * Avatar humano (H6, blender/avatar.py): malla con piel (skinning) y clips.
+ * No lleva oclusión horneada (se deforma), así que va aparte de ALL_MODELS.
+ * Duraciones: WALK['frames'] y IDLE['frames'] a 30 fps.
+ */
+const AVATAR_GLB = {
+  clips: { Idle: 4, Walk: 1 },
+  bones: ['pelvis', 'spine_03', 'head', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'foot_r', 'hand_l', 'hand_r'],
+  height: [1.65, 1.85],
+  maxTriangles: 30000,
+  eyes: 'low-poly',
+  opaque: ['body', 'male_casualsuit03', 'shoes06'],
+}
 
 const fileUrl = (name) => new URL(`../public/models/${name}.glb`, import.meta.url)
 
@@ -98,7 +112,7 @@ const models = Object.fromEntries(Object.keys(ALL_MODELS).map((name) => [name, r
 
 test('los modelos respetan el presupuesto de tamaño (cada uno y en total)', () => {
   let total = 0
-  for (const name of Object.keys(ALL_MODELS)) {
+  for (const name of [...Object.keys(ALL_MODELS), 'avatar']) {
     const { size } = statSync(fileUrl(name))
     total += size
     assert.ok(size < MAX_MODEL_BYTES, `${name}: ${(size / 1024).toFixed(0)} KB`)
@@ -239,3 +253,46 @@ for (const theme of STOCK_THEMES) {
     for (const primitive of gltf.meshes[0].primitives) assert.ok(primitive.attributes.TEXCOORD_1)
   })
 }
+
+const avatar = readGlb('avatar')
+
+test('avatar: una malla con piel de 4 huesos por vértice, Draco y sin transparencias mezcladas', () => {
+  assert.equal(avatar.skins?.length, 1, 'un esqueleto')
+  const joints = new Set(avatar.skins[0].joints.map((index) => avatar.nodes[index].name))
+  for (const bone of AVATAR_GLB.bones) assert.ok(joints.has(bone), `falta el hueso ${bone}`)
+  let triangles = 0
+  for (const primitive of avatar.meshes.flatMap((mesh) => mesh.primitives)) {
+    triangles += avatar.accessors[primitive.indices].count / 3
+    assert.ok(primitive.attributes.JOINTS_0 && primitive.attributes.WEIGHTS_0, 'sin pesos de piel')
+    assert.ok(!primitive.attributes.JOINTS_1, 'más de 4 huesos por vértice')
+    assert.ok(primitive.extensions?.KHR_draco_mesh_compression, 'sin Draco')
+  }
+  assert.ok(triangles < AVATAR_GLB.maxTriangles, `${triangles} triángulos`)
+  for (const material of avatar.materials) assert.notEqual(material.alphaMode, 'BLEND', material.name)
+  for (const name of AVATAR_GLB.opaque) {
+    const material = avatar.materials.find((m) => m.name === name)
+    assert.ok(material && !material.alphaMode && !material.doubleSided, `${name} opaco y de una cara`)
+  }
+})
+
+test('avatar: clips Idle y Walk que se repiten (duración exacta del ciclo)', () => {
+  const clips = new Map(avatar.animations.map((animation) => [animation.name, animation]))
+  for (const [name, duration] of Object.entries(AVATAR_GLB.clips)) {
+    const clip = clips.get(name)
+    assert.ok(clip, `falta el clip ${name}`)
+    const end = Math.max(...clip.samplers.map((sampler) => avatar.accessors[sampler.input].max[0]))
+    assert.ok(Math.abs(end - duration) < 1e-3, `${name}: ${end} s`)
+  }
+})
+
+test('avatar: de pie en y = 0, altura de una persona y mirando hacia -Z', () => {
+  const boxes = nodeBounds(avatar)
+  const lowest = Math.min(...boxes.map((box) => box.min[1]))
+  const highest = Math.max(...boxes.map((box) => box.max[1]))
+  assert.ok(Math.abs(lowest) < 0.005, `suela en y = ${lowest.toFixed(4)}`)
+  assert.ok(highest > AVATAR_GLB.height[0] && highest < AVATAR_GLB.height[1], `altura ${highest.toFixed(3)} m`)
+  // Los ojos quedan delante del centro: el frente del avatar es -Z (avatarMotion.js).
+  const [mesh] = avatar.meshes
+  const eyes = mesh.primitives.find((p) => avatar.materials[p.material].name === AVATAR_GLB.eyes)
+  assert.ok(avatar.accessors[eyes.attributes.POSITION].max[2] < -0.05, 'los ojos miran hacia -Z')
+})

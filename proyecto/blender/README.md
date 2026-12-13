@@ -26,6 +26,7 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `vitrine.py` | Vitrina de pared con puertas de vidrio (hito M3) |
 | `lib/catalog_items.py`, `catalog.py` | Productos de catálogo y cajas con marcas ficticias (hito M4): troqueles con UV a mano y atlas de arte renderizado; `catalog.py` genera la hoja de revisión |
 | `stock.py` | Contenido de cada vitrina (M4): distribución validada (sin choques, dentro del interior), unión por material (*static batching*), AO en un segundo canal UV → `public/models/stock-<tema>.glb` |
+| `avatar.py` | Avatar humano del modo recorrido (H6): personaje de MPFB2, malla con piel, animaciones `Idle` y `Walk` hechas por script → `public/models/avatar.glb` (requiere MPFB2, ver abajo) |
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
 | `out/textures/` | Texturas horneadas en PNG |
@@ -74,3 +75,56 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 Las pantallas (portátil, teléfono, tablet, reloj) y el letrero de la vitrina son paneles con UV 0..1: en
 la web se sustituyen por las texturas procedurales de `src/utils/proceduralTextures.js`. El vidrio de la
 vitrina se sustituye por un material transparente con reflejos del entorno (`Vitrine.jsx`).
+
+## Avatar humano (H6, `avatar.py`)
+
+```bash
+npm run model:avatar      # ~1,5 min con renders
+```
+
+**Requisito: MPFB2** (MakeHuman Plugin For Blender, 2.0.18 probado en Blender 4.5.2):
+
+```bash
+"C:/Program Files/Blender Foundation/Blender 4.5/blender.exe" --online-mode --command extension install --sync --enable mpfb
+```
+
+y el paquete de recursos del sistema `makehuman_system_assets_cc0.zip` (≈ 270 MB,
+<https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip>)
+descomprimido en `%APPDATA%/Blender Foundation/Blender/4.5/extensions/.user/blender_org/mpfb/data/`
+(carpetas `skins/`, `clothes/`, `hair/`, `eyes/`, …). El paquete no se sube al repositorio: solo el GLB resultante.
+
+Flujo:
+
+1. **Personaje** con `HumanService` de MPFB2: hombre joven (fenotipo en `PHENOTYPE`), proxy de cuerpo
+   `male_generic`, piel `young_caucasian_male`, camisa a rayas y jeans (`male_casualsuit03`), tenis
+   (`shoes06`), pelo corto (`short02`) y el esqueleto **`game_engine`** (53 huesos, con dedos).
+2. **Malla**: se aplican las máscaras (el cuerpo bajo la ropa se elimina), se une todo en una malla con
+   7 materiales, se limita a **4 huesos por vértice**, se reducen las texturas (1024/512/256 px) y el
+   pelo, las cejas y las pestañas usan **recorte de alfa** (`MASK`, no `BLEND`). ≈ 28 000 triángulos.
+3. **Animación por script** (sin captura de movimiento): rotaciones absolutas por hueso convertidas a
+   claves locales (`Rig.key`) y **IK analítica de dos huesos** para las piernas.
+   - `Walk` (1 s, dos pasos): talón → planta → punta, el pie apoyado retrocede exactamente a
+     `WALK['speed']` (1,6 m/s), la cadera sube y baja sin que la pierna se estire de más, pelvis que
+     gira y se inclina, torso que contrarrota, brazos en oposición con codo.
+   - `Idle` (4 s): respiración, cambio de peso entre los pies y cabeza que mira levemente a los lados.
+4. **Exportación** con piel y clips (`export_animation_mode='ACTIONS'`), Draco y WebP: ≈ 0,8 MB.
+5. **Evidencias**: `renders/avatar_frente`, `_trasera`, `_rostro`, `avatar_caminar` (8 fases del paso)
+   y `avatar_poses` (caminar y reposo de frente).
+
+### Licencias del avatar
+
+Verificado el 2026-12-13:
+
+- **Recursos de MakeHuman/MPFB2: CC0 1.0** (dominio público, sin atribución obligatoria). Lo declara
+  `LICENSE.md` del repositorio `makehumancommunity/mpfb2` ("These assets have been released under CC0
+  1.0 Universal"), el manifiesto del paquete (`packs/makehuman_system_assets.json`: los 94 recursos con
+  `"license": "CC0"`) y la cabecera de cada archivo usado (malla base, proxy, ropa, pelo, ojos, cejas,
+  pestañas: "This asset was explicitly released as CC0 in september 2020"). Se comprobaron los 209
+  archivos de recursos del paquete: todos dicen CC0.
+- **Lo que genera MPFB2 es del usuario**: según `LICENSE.md`, la salida (exportaciones, renders) no
+  contiene lógica del programa y, como los recursos son CC0, "there is no limitation on what you can do
+  with this combined output".
+- **El código de MPFB2 es GPLv3**, pero no se incluye en el repositorio: `avatar.py` solo lo llama
+  desde Blender (como cualquier complemento). Las animaciones son propias.
+- No se usan recursos de la comunidad con otras licencias (CC-BY, etc.), ni Mixamo, ni modelos de
+  terceros.
