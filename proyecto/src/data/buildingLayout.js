@@ -48,6 +48,42 @@ export const SIDEWALK = {
   size: [EXTERIOR.sidewalkWidth, EXTERIOR.sidewalkDepth],
 }
 
+/**
+ * Plaza transitable frente al local (modo avatar, Sprint 4). Rectángulo en planta
+ * entre la fachada y plazaDepth metros hacia +Z, con plazaMargin metros libres a
+ * cada lado del edificio. Contiene la acera y el punto de inicio del avatar.
+ */
+const buildingHalfX = width / 2 + t / 2
+const plazaHalfX = buildingHalfX + EXTERIOR.plazaMargin
+export const PLAZA = {
+  minX: -plazaHalfX,
+  maxX: plazaHalfX,
+  minZ: FACADE_Z,
+  maxZ: FACADE_Z + EXTERIOR.plazaDepth,
+}
+
+/**
+ * Límites invisibles de la plaza: un frente, dos laterales y dos cierres entre las
+ * esquinas del edificio y los laterales (si no, se podía rodear el local). Cajas
+ * { id, position (centro), size } de BOUNDARY_THICKNESS de grosor y BOUNDARY_HEIGHT
+ * de alto; solo los usa la física: no se dibujan.
+ */
+export const BOUNDARY_THICKNESS = 0.2
+export const BOUNDARY_HEIGHT = 3
+const bt = BOUNDARY_THICKNESS
+const bh = BOUNDARY_HEIGHT
+const plazaCenterZ = (PLAZA.minZ + PLAZA.maxZ) / 2
+const plazaLength = PLAZA.maxZ - PLAZA.minZ
+const closureWidth = plazaHalfX - buildingHalfX + bt
+const closureCenterX = buildingHalfX + closureWidth / 2
+export const PLAZA_BOUNDARIES = [
+  { id: 'boundary-front', position: [0, bh / 2, PLAZA.maxZ + bt / 2], size: [2 * (plazaHalfX + bt), bh, bt] },
+  { id: 'boundary-left', position: [-(plazaHalfX + bt / 2), bh / 2, plazaCenterZ], size: [bt, bh, plazaLength + bt] },
+  { id: 'boundary-right', position: [plazaHalfX + bt / 2, bh / 2, plazaCenterZ], size: [bt, bh, plazaLength + bt] },
+  { id: 'boundary-corner-left', position: [-closureCenterX, bh / 2, FACADE_Z - bt / 2], size: [closureWidth, bh, bt] },
+  { id: 'boundary-corner-right', position: [closureCenterX, bh / 2, FACADE_Z - bt / 2], size: [closureWidth, bh, bt] },
+]
+
 /** Umbral metálico que cubre el espesor de la pared bajo la entrada. */
 export const THRESHOLD = {
   position: [0, 0.006, FRONT_WALL_Z],

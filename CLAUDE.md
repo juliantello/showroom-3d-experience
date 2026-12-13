@@ -2,7 +2,7 @@
 
 Proyecto académico individual (*Diseño de Experiencias Web 3D*). Código en `proyecto/`
 (React 19 · Vite 6 · Three.js 0.187 · R3F 9 · Drei 10 · @react-three/rapier 2).
-Repositorio: https://github.com/juliantello/showroom-3d-experience — rama de trabajo `sprint-3`.
+Repositorio: https://github.com/juliantello/showroom-3d-experience — rama de trabajo `sprint-4` (creada el 2026-12-13 desde `sprint-3` en `005a716`; `sprint-3` llega hasta el H7 en `ac556e8`, más H8–H10 en `3eebd6b`, ya subido).
 
 Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptación, prompt original):
 `proyecto/docs/Contexto_y_Prompt_Claude_Showroom_3D_Sprints_3_y_4.docx`. Entrega anterior: `proyecto/docs/ENTREGA_SPRINT_1_2.md`.
@@ -48,12 +48,14 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H8 | Proximidad + «Presiona E para interactuar» + E abre/cierra el panel; avatar quieto con el panel abierto (HU23–HU25) | Hecho (commit `3eebd6b`); verificado en Chrome headless |
 | H9 | Respuesta animada propia de cada producto (HU26) + correcciones: colisión de cámara con Rapier 0.19 (H5) y collider del cabezal de la puerta (H7) | Hecho (commit `3eebd6b`); verificado en Chrome headless |
 | H10 | Inspección del producto (HU27): órbita alrededor del producto, zoom limitado, botón «Inspeccionar» + tecla I, Esc/I vuelven a la pose exacta del recorrido | Hecho (commit `3eebd6b`); verificado en Chrome headless |
-| H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | **Implementado, sin commit**; medido en Chrome headless |
-| H12 | Presentación final: documento de entrega, capturas, guion de video (HU29) | Pendiente |
+| H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | Hecho (commit `005a716`); medido en Chrome headless |
+| S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | **Implementado, sin commit**; probado con Rapier 0.19 y en Chrome headless |
+| S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | **Implementado, sin commit**; verificado en Chrome headless |
+| H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
 
-- Fecha: 2026-12-13. Rama `sprint-3`.
+- Fecha: 2026-12-13. Rama `sprint-4`.
 - H4 con commit `2f3c265` y subido a `origin/sprint-3`: `components/avatar/` (AvatarController, AvatarPlaceholder),
   `utils/avatarMotion.js`, `tests/avatar.test.js`, y cambios en Experience, PhysicsLayer, PlayerControls,
   SettingsDialog, ControlsHelp, ShowroomLayout y `sceneConfig.js` (`AVATAR`, `MODE_OPTIONS`, modo por defecto = avatar).
@@ -187,8 +189,28 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   la bienvenida 378 → 67 KB gzip, clic inmediato → todo descargado 14,9 → 9,6 s (10 Mbit/s). Pruebas
   `tests/perf.test.js`. `npm test` 209/209, lint y build OK. Los fps reales hay que medirlos en un equipo con GPU
   (`npm run build && npm run preview`, `?perf`): Chrome headless dibuja por software.
-- Siguiente paso: commit del H11 por el usuario; proponer el H12 (presentación final, HU29) y esperar aprobación.
-  Sigue pendiente la prueba manual de M2–M4 y H4–H11 en el navegador. Detalle anotado: la reacción del reloj es sutil.
+- H11 con commit `005a716`.
+- Revisión 2026-12-13 frente al documento maestro (HU16–HU29 y criterios de aceptación): todo cubierto salvo (a) el
+  avatar podía salir del suelo exterior (60 m) y caer sin fin y (b) no había shaders propios (GLSL/TSL, pedidos por la
+  entrega). Ambos resueltos en la rama `sprint-4`:
+  - S4a: `EXTERIOR.plazaMargin/plazaDepth`, `PLAZA` y `PLAZA_BOUNDARIES` en `buildingLayout.js` (frente, laterales y dos
+    cierres junto a las esquinas del edificio), colliders con `group: 'boundary'` en `colliderLayout.js`;
+    `physics/collisionGroups.js` (grupos de Rapier en 32 bits): el avatar choca con los límites y la cámara no
+    (`CAMERA_QUERY_GROUPS` en `cameraCast.js`). Red de seguridad: `AVATAR.fallLimit` + `hasFallen` → `respawn()`
+    compartido con «Reiniciar recorrido». `tests/boundaries.test.js` camina con el controlador real de Rapier 0.19 en
+    16 direcciones (y comprueba que sin límites se caía). En Chrome: caminando hacia atrás se detiene en z = 14,78.
+  - S4b: `src/shaders/ring.vert/frag.glsl` y `aura.vert/frag.glsl` (importados con `?raw`) en `Pedestal.jsx`
+    (ShaderMaterial; estados en `utils/shaderUniforms.js`: idle / hover / nearby / selected, suavizado exponencial;
+    el halo solo se dibuja con fuerza > 0,005 y no intercepta clics); `nearbyId` llega de ShowroomLayout →
+    ShowroomCanvas → Experience → ProductDisplay (`isNearby`). `shaders/glassFresnel.js`: inyección con
+    `onBeforeCompile` en el shader estándar (anclajes `#include <common>` y `#include <opaque_fragment>`, error si
+    faltan) y `customProgramCacheKey`, aplicado en `createGlassMaterial`. `tests/shaders.test.js` (usa el código real de
+    `ShaderLib.standard`). En Chrome: compila sin errores, 6 aros con shader, solo el halo del producto al alcance,
+    ámbar al seleccionar, 8 vidrios con `glass-fresnel-v1`; 26 → 28–29 programas.
+  `npm test` 224/224, lint y build OK.
+- H12 (presentación final, HU29) lo hace el usuario a mano.
+- Siguiente paso: commit de S4a + S4b por el usuario en `sprint-4`.
+  Sigue pendiente la prueba manual de M2–M4, H4–H11 y S4 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos
 

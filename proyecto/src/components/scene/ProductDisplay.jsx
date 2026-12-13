@@ -6,6 +6,7 @@ import AnimatedProduct from './AnimatedProduct.jsx'
 import { PRODUCT_COMPONENTS } from '../products/index.js'
 import { getPedestal } from '../../data/products.js'
 import { SHOW_PRODUCT_LABELS } from '../../config/sceneConfig.js'
+import { ringState } from '../../utils/shaderUniforms.js'
 
 /**
  * Píxeles que puede moverse el puntero entre pointerdown y pointerup
@@ -24,6 +25,8 @@ const CLICK_DRAG_TOLERANCE = 4
  * - spinOnSelect (Vista libre, Sprint 1-2): el producto gira mientras está seleccionado.
  * - reactionToken (modo avatar, H9): al cambiar a un valor positivo el modelo
  *   reproduce su respuesta animada propia (ver components/products/).
+ * - isNearby (modo avatar, Sprint 4): el producto está al alcance; el aro y el
+ *   halo del exhibidor (shaders propios) lo señalan junto al aviso de la E.
  */
 export default function ProductDisplay({
   product,
@@ -32,6 +35,7 @@ export default function ProductDisplay({
   animationPhase = 0,
   spinOnSelect = true,
   reactionToken = 0,
+  isNearby = false,
 }) {
   const ProductModel = PRODUCT_COMPONENTS[product.type]
   const pedestal = getPedestal(product)
@@ -56,7 +60,7 @@ export default function ProductDisplay({
     setHovered(true)
   }
 
-  const highlight = isSelected ? 'selected' : hovered ? 'hover' : 'idle'
+  const highlight = ringState({ selected: isSelected, nearby: isNearby, hovered })
 
   return (
     <group

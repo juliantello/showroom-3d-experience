@@ -1,5 +1,5 @@
 import { EXTERIOR, ROOM } from '../config/sceneConfig.js'
-import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, WALLS } from '../data/buildingLayout.js'
+import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, PLAZA_BOUNDARIES, WALLS } from '../data/buildingLayout.js'
 import { PRODUCTS, getPedestal } from '../data/products.js'
 import { COUNTER, SHELVES, SHELF_SIZE } from '../data/storeLayout.js'
 
@@ -12,6 +12,7 @@ import { COUNTER, SHELVES, SHELF_SIZE } from '../data/storeLayout.js'
  * - cuboid:   { id, shape: 'cuboid', position, halfExtents: [x, y, z], rotationY }
  * - cylinder: { id, shape: 'cylinder', position, halfHeight, radius }
  * position es el centro del collider.
+ * group (opcional): grupo de colisión (physics/collisionGroups.js), p. ej. 'boundary'.
  */
 
 const GROUND_THICKNESS = 0.2
@@ -88,6 +89,12 @@ const shelves = SHELVES.map((shelf) =>
   ),
 )
 
+/**
+ * Límites invisibles de la plaza exterior (Sprint 4): solo frenan al avatar; la
+ * cámara los ignora (grupo 'boundary').
+ */
+const boundaries = PLAZA_BOUNDARIES.map((wall) => ({ ...box(wall.id, wall.position, wall.size), group: 'boundary' }))
+
 export const STATIC_COLLIDERS = [
   ground,
   ...walls,
@@ -98,4 +105,5 @@ export const STATIC_COLLIDERS = [
   ...pedestals,
   counter,
   ...shelves,
+  ...boundaries,
 ]

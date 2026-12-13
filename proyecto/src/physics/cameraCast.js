@@ -1,4 +1,5 @@
 import { shapeCastDistance } from '../utils/thirdPersonCamera.js'
+import { CAMERA_QUERY_GROUPS } from './collisionGroups.js'
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 }
 
@@ -15,6 +16,7 @@ const isSolid = (collider) => !collider.isSensor()
  * van targetDistance (0 = impacto al tocar) y maxToi (con velocidad unitaria, la
  * distancia). Probado en tests/cameraCast.test.js con esa misma versión.
  * No importa Rapier: recibe el mundo y el módulo, así se prueba en Node.
+ * CAMERA_QUERY_GROUPS: la cámara no choca con los límites invisibles de la plaza.
  */
 export function castCameraSphere(world, rapier, ball, origin, direction, maxDistance, excludeCollider) {
   const hit = world.castShape(
@@ -26,7 +28,7 @@ export function castCameraSphere(world, rapier, ball, origin, direction, maxDist
     maxDistance,
     true,
     rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-    undefined,
+    CAMERA_QUERY_GROUPS,
     excludeCollider,
     undefined,
     isSolid,

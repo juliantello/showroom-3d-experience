@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
 import { AVATAR, INSPECTION, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
-import { approachVelocity, dampAngle, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
+import { approachVelocity, dampAngle, hasFallen, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
 import HumanAvatar from './HumanAvatar.jsx'
 import { useThirdPersonCamera } from './useThirdPersonCamera.js'
 
@@ -84,21 +84,28 @@ export default function AvatarController({
     }
   }, [world])
 
-  // "Reiniciar recorrido": volver al exterior. El primer montaje se omite
-  // porque el cuerpo ya nace en el punto de inicio.
+  // Vuelta al punto de inicio, en el exterior: la usan "Reiniciar recorrido" y la
+  // red de seguridad (si el avatar cayera por debajo del suelo).
+  const respawn = useCallback(() => {
+    const rigidBody = body.current
+    if (!rigidBody) return false
+    rigidBody.setTranslation(spawnTranslation(), true)
+    rigidBody.setNextKinematicTranslation(spawnTranslation())
+    Object.assign(motion.current, { vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
+    resetCamera()
+    return true
+  }, [resetCamera])
+
+  // "Reiniciar recorrido". El primer montaje se omite porque el cuerpo ya nace
+  // en el punto de inicio.
   const isFirstReset = useRef(true)
   useEffect(() => {
     if (isFirstReset.current) {
       isFirstReset.current = false
       return
     }
-    const rigidBody = body.current
-    if (!rigidBody) return
-    rigidBody.setTranslation(spawnTranslation(), true)
-    rigidBody.setNextKinematicTranslation(spawnTranslation())
-    Object.assign(motion.current, { vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
-    resetCamera()
-  }, [resetToken, resetCamera])
+    respawn()
+  }, [resetToken, respawn])
 
   useFrame(({ camera }, rawDelta) => {
     const rigidBody = body.current
@@ -130,9 +137,10 @@ export default function AvatarController({
     const corrected = kcc.computedMovement()
     if (kcc.computedGrounded()) m.vy = 0
 
-    // 4. Mover el cuerpo.
+    // 4. Mover el cuerpo. Si hubiera caído por debajo del suelo, vuelve al inicio.
     const current = rigidBody.translation()
     const next = { x: current.x + corrected.x, y: current.y + corrected.y, z: current.z + corrected.z }
+    if (hasFallen(next.y, AVATAR.fallLimit) && respawn()) return
     rigidBody.setNextKinematicTranslation(next)
     if (positionRef) positionRef.current = next
 

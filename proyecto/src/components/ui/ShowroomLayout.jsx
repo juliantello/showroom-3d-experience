@@ -140,6 +140,7 @@ export default function ShowroomLayout({ onExit }) {
           controlsEnabled={controlsEnabled}
           movementLocked={movementLocked}
           onNearbyChange={setNearbyId}
+          nearbyId={avatarMode ? nearbyId : null}
           selectionToken={selectionToken}
           inspectedId={inspecting ? selectedId : null}
         />

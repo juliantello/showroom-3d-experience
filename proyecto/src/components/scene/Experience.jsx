@@ -55,6 +55,9 @@ preloadAvatar()
  *
  * Inspección (H10): con inspectedId, InspectionCamera toma la cámara (cameraLock)
  * y la hace orbitar alrededor del producto; el producto deja de girar.
+ *
+ * Shaders (Sprint 4): nearbyId (producto al alcance) enciende el aro y el halo
+ * de su exhibidor (Pedestal.jsx).
  */
 export default function Experience({
   selectedId,
@@ -68,6 +71,7 @@ export default function Experience({
   onNearbyChange,
   selectionToken = 0,
   inspectedId = null,
+  nearbyId = null,
 }) {
   const isAvatarMode = mode === EXPERIENCE_MODES.avatar
   const physicsEnabled = isAvatarMode || PHYSICS_DEBUG
@@ -133,6 +137,7 @@ export default function Experience({
           animationPhase={index * 2.1}
           spinOnSelect={!isAvatarMode && !inspectedId}
           reactionToken={isAvatarMode && product.id === selectedId ? selectionToken : 0}
+          isNearby={isAvatarMode && product.id === nearbyId}
         />
       ))}
     </>

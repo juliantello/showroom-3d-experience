@@ -19,6 +19,7 @@ import { initialDpr } from '../../utils/renderQuality.js'
  * - movementLocked / onNearbyChange: interacción con productos en el modo avatar (H8).
  * - selectionToken: cuenta las selecciones; dispara la respuesta animada (H9).
  * - inspectedId: producto en inspección (H10) o null.
+ * - nearbyId: producto al alcance del avatar (resalta su exhibidor, Sprint 4).
  */
 export default function ShowroomCanvas({
   selectedId,
@@ -33,6 +34,7 @@ export default function ShowroomCanvas({
   onNearbyChange,
   selectionToken,
   inspectedId,
+  nearbyId,
 }) {
   return (
     <Canvas
@@ -56,6 +58,7 @@ export default function ShowroomCanvas({
           onNearbyChange={onNearbyChange}
           selectionToken={selectionToken}
           inspectedId={inspectedId}
+          nearbyId={nearbyId}
         />
       </Suspense>
     </Canvas>

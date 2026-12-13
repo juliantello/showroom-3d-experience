@@ -24,6 +24,11 @@ export const EXTERIOR = {
   groundSize: 60, // lado del suelo exterior; sus bordes se pierden en el fondo oscuro
   sidewalkDepth: 4.5, // acera desde la fachada hacia +Z
   sidewalkWidth: ROOM.width + 4,
+  // Plaza transitable del modo avatar (Sprint 4): límites invisibles a plazaMargin
+  // de cada lado del edificio y a plazaDepth de la fachada. Sin ellos el avatar
+  // podía salir del suelo (60 m) y caer sin fin.
+  plazaMargin: 3,
+  plazaDepth: 9,
 }
 
 export const CAMERA = {
@@ -141,6 +146,7 @@ export const MODE_OPTIONS = {
  *   Walk del avatar humano (AVATAR_MODEL.walkCycleSpeed): así los pies no patinan.
  * - acceleration / deceleration: cambio de velocidad por segundo (m/s²).
  * - turnDamping: rapidez con que el avatar gira hacia la dirección de avance.
+ * - fallLimit: altura (m) por debajo de la cual el avatar vuelve al punto de inicio.
  */
 export const AVATAR = {
   spawn: { position: [0, 0.05, 9], yaw: 0 },
@@ -156,6 +162,8 @@ export const AVATAR = {
   stepHeight: 0.15,
   snapToGround: 0.2,
   maxSlope: (45 * Math.PI) / 180,
+  // Red de seguridad (Sprint 4): si los pies bajan de esta altura, vuelve al inicio.
+  fallLimit: -3,
 }
 
 /**

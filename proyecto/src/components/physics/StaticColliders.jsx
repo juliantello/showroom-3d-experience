@@ -1,9 +1,11 @@
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier'
 import { STATIC_COLLIDERS } from '../../physics/colliderLayout.js'
+import { COLLIDER_GROUPS } from '../../physics/collisionGroups.js'
 
 /**
  * Colliders fijos de la escena: suelo, paredes, marco de la entrada,
- * marquesina, exhibidores, mostrador y estanterías.
+ * marquesina, exhibidores, mostrador, estanterías y límites de la plaza
+ * (estos con su grupo de colisión: la cámara los ignora).
  * Un solo RigidBody "fixed" agrupa todos los colliders (no se mueven nunca).
  * Son invisibles: la geometría visible la dibujan Room, Exterior, StoreDecor
  * y ProductDisplay a partir de los mismos datos.
@@ -26,6 +28,7 @@ export default function StaticColliders() {
             position={collider.position}
             rotation={[0, collider.rotationY, 0]}
             args={collider.halfExtents}
+            collisionGroups={COLLIDER_GROUPS[collider.group]}
           />
         ),
       )}

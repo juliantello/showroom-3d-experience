@@ -57,3 +57,11 @@ export function yawFromDirection(x, z) {
 export function dampAngle(current, target, lambda, delta) {
   return current + shortestAngle(current, target) * (1 - Math.exp(-lambda * delta))
 }
+
+/**
+ * Red de seguridad (Sprint 4): ¿ha caído el avatar por debajo del suelo?
+ * `y` es la altura de los pies; `limit`, AVATAR.fallLimit.
+ */
+export function hasFallen(y, limit) {
+  return Number.isFinite(y) ? y < limit : true
+}
