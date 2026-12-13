@@ -45,10 +45,10 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | Hecho (commit `8fd2559`); falta prueba manual |
 | H6 | Avatar humano realista (hombre joven, ropa casual, MPFB2 CC0) con Idle/Walk; sin correr. Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `6adfc32` y `c2d3ff3`); falta prueba manual completa |
 | H7 | Puerta corrediza automática (dos hojas de vidrio, vinilo con el nombre, se abre también en Vista libre por cercanía de la cámara) + letrero interno y TV informativos modelados en Blender. Dos pasos: 1) modelos + renders, 2) lógica, sensor, colliders e integración | Hecho (commit `ac556e8`, pasos 1 y 2); falta prueba manual |
-| H8 | Proximidad + «Presiona E para interactuar» + E abre/cierra el panel; avatar quieto con el panel abierto (HU23–HU25) | **Implementado, sin commit**; verificado en Chrome headless |
-| H9 | Respuesta animada propia de cada producto (HU26) + correcciones: colisión de cámara con Rapier 0.19 (H5) y collider del cabezal de la puerta (H7) | **Implementado, sin commit**; verificado en Chrome headless |
-| H10 | Inspección del producto (HU27): órbita alrededor del producto, zoom limitado, botón «Inspeccionar» + tecla I, Esc/I vuelven a la pose exacta del recorrido | **Implementado, sin commit**; verificado en Chrome headless |
-| H11 | Optimización medida y documentada (HU28) | Pendiente |
+| H8 | Proximidad + «Presiona E para interactuar» + E abre/cierra el panel; avatar quieto con el panel abierto (HU23–HU25) | Hecho (commit `3eebd6b`); verificado en Chrome headless |
+| H9 | Respuesta animada propia de cada producto (HU26) + correcciones: colisión de cámara con Rapier 0.19 (H5) y collider del cabezal de la puerta (H7) | Hecho (commit `3eebd6b`); verificado en Chrome headless |
+| H10 | Inspección del producto (HU27): órbita alrededor del producto, zoom limitado, botón «Inspeccionar» + tecla I, Esc/I vuelven a la pose exacta del recorrido | Hecho (commit `3eebd6b`); verificado en Chrome headless |
+| H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | **Implementado, sin commit**; medido en Chrome headless |
 | H12 | Presentación final: documento de entrega, capturas, guion de video (HU29) | Pendiente |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -170,8 +170,25 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   Pruebas `tests/inspection.test.js`. `npm test` 198/198, lint y build OK. Verificado en Chrome headless (23/23):
   I y botón entran (distancia 1,0 m en la cámara), arrastre gira, zoom acotado 0,6–1,6 m, Esc/I vuelven a la pose del
   recorrido con diferencia 0,0000, el avatar no se mueve, I sin panel no hace nada; sin errores de consola.
-- Siguiente paso: commit del H8, H9 y H10 por el usuario; proponer el H11 (optimización, HU28) y esperar aprobación.
-  Sigue pendiente la prueba manual de M2–M4 y H4–H10 en el navegador. Detalle anotado: la reacción del reloj es sutil.
+- H8–H10 con commit `3eebd6b` (hecho por el usuario).
+- H11 (2026-12-13, aprobado): informe completo con método y tablas antes/después en `proyecto/docs/OPTIMIZACION.md`.
+  `?perf` (`config/debug.js` → `PERF_DEBUG`): `components/debug/PerfOverlay.jsx` (lazy; fps, ms p95, dpr, draw calls,
+  triángulos, memoria; `window.__showroomPerf` y `window.__showroomScene`), `utils/perfStats.js`. Cambios: (1)
+  `GlbProduct` acepta `castShadow`; el contenido de las vitrinas no proyecta sombra (−84 k triángulos y −21 draw calls
+  por fotograma; capturas con y sin sombra idénticas). (2) `App.jsx` carga `ShowroomLayout` con `lazy` (aviso
+  `.app-loading`); `src/loaders.js` reúne los `import()` y `prefetchWhenIdle` precarga durante la bienvenida, en orden,
+  escena → física → contenido de vitrinas. (3) `vite.config.js`: `manualChunks` como función (fragmentos `react`, `three`,
+  `r3f`; el helper de precarga de Vite va en `react`, si no la entrada dependía de `r3f`). (4)
+  `components/scene/preloads.js`: el avatar se precarga con la escena (antes esperaba a Rapier) y el contenido de las
+  vitrinas al final. (5) Miniaturas: original PNG 640 px en `blender/renders/<id>_miniatura.png`, web WebP 360 px con
+  alfa en `public/images/products/<id>.webp` (`pipeline.export_thumbnail`, `npm run model:thumbnails`). (6) Resolución
+  adaptable: `RENDER_QUALITY` en `sceneConfig.js`, `utils/renderQuality.js`, `scene/AdaptiveResolution.jsx`
+  (PerformanceMonitor + `setDpr`, 1,5 inicial, pasos de 0,25 entre 1 y 2). Resultados: triángulos −19 a −30 %, JS de
+  la bienvenida 378 → 67 KB gzip, clic inmediato → todo descargado 14,9 → 9,6 s (10 Mbit/s). Pruebas
+  `tests/perf.test.js`. `npm test` 209/209, lint y build OK. Los fps reales hay que medirlos en un equipo con GPU
+  (`npm run build && npm run preview`, `?perf`): Chrome headless dibuja por software.
+- Siguiente paso: commit del H11 por el usuario; proponer el H12 (presentación final, HU29) y esperar aprobación.
+  Sigue pendiente la prueba manual de M2–M4 y H4–H11 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos
 

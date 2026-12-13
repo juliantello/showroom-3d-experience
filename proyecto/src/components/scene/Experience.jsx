@@ -11,13 +11,20 @@ import ProductProximity from '../avatar/ProductProximity.jsx'
 import InspectionCamera from '../camera/InspectionCamera.jsx'
 import { findProductById, PRODUCTS } from '../../data/products.js'
 import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
-import { PHYSICS_DEBUG } from '../../config/debug.js'
+import { PERF_DEBUG, PHYSICS_DEBUG } from '../../config/debug.js'
 import { createDoorState } from '../../utils/automaticDoor.js'
+import { loadAvatarController, loadDoorColliders, loadPhysicsLayer } from '../../loaders.js'
+import { preloadAvatar } from './preloads.js'
 
-// Rapier (WASM) se descarga solo cuando se usa la física.
-const PhysicsLayer = lazy(() => import('../physics/PhysicsLayer.jsx'))
-const AvatarController = lazy(() => import('../avatar/AvatarController.jsx'))
-const DoorColliders = lazy(() => import('../physics/DoorColliders.jsx'))
+// Rapier (WASM) va en un fragmento aparte; la bienvenida lo precarga (H11, loaders.js).
+const PhysicsLayer = lazy(loadPhysicsLayer)
+const AvatarController = lazy(loadAvatarController)
+const DoorColliders = lazy(loadDoorColliders)
+// Panel de rendimiento (?perf, H11): fuera del paquete normal.
+const PerfOverlay = lazy(() => import('../debug/PerfOverlay.jsx'))
+
+// El GLB del avatar empieza a bajar con la escena, en paralelo con Rapier (H11).
+preloadAvatar()
 
 /**
  * Composición de la escena: cámara, navegación, luces, sala, exterior y exhibidores.
@@ -80,6 +87,11 @@ export default function Experience({
   return (
     <>
       <ShowroomCamera />
+      {PERF_DEBUG && (
+        <Suspense fallback={null}>
+          <PerfOverlay />
+        </Suspense>
+      )}
       {mode === EXPERIENCE_MODES.free && (
         <PlayerControls
           viewpoint={viewpoint}

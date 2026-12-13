@@ -279,3 +279,19 @@ export const INSPECTION = {
   zoomSensitivity: 0.0015,
   avatarOpacity: 0.25,
 }
+
+/**
+ * Resolución adaptable (H11). La densidad de píxeles (dpr) es lo que más pesa en
+ * la GPU: con dpr 2 se dibujan cuatro veces más píxeles que con 1. Se empieza en
+ * `startDpr` (o la del dispositivo, si es menor) y PerformanceMonitor la sube o
+ * baja en pasos de `step` según los fps medidos, entre `minDpr` y el mínimo de
+ * `maxDpr` y la densidad del dispositivo. Tras `flipflops` cambios de sentido se
+ * queda en `minDpr`, para no alternar sin fin.
+ */
+export const RENDER_QUALITY = {
+  minDpr: 1,
+  maxDpr: 2,
+  startDpr: 1.5,
+  step: 0.25,
+  flipflops: 3,
+}

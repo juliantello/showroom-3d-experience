@@ -1042,7 +1042,8 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
 
     parts:   objetos que comparten el atlas y se hornean.
     screens: objetos de pantalla (UV propias; la web pone su textura).
-    paths:   dict(glb, out, renders, thumbnail=None).
+    paths:   dict(glb, out, renders, thumbnail=None, thumbnail_web=None): thumbnail es el
+             original PNG de 640 px y thumbnail_web, la copia WebP que usa la web (H11).
     shots:   lista de dict(name, direction, lens, margin, turn) para los renders.
     compare: función que construye la versión anterior para un render "antes".
     bake_hidden: objetos que no deben tapar los rayos del horneado (p. ej. el
@@ -1128,6 +1129,8 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
                                   target_offset=thumbnail.get('target_offset', (0, 0, 0)))
             render_shot(paths['thumbnail'], transparent=True, samples=96, **framing)
             backdrop.is_shadow_catcher = False
+            if paths.get('thumbnail_web'):
+                export_thumbnail(paths['thumbnail'], paths['thumbnail_web'])
 
         if compare and hero:
             for obj in export_objects:
@@ -1152,14 +1155,40 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
     return dict(triangles=sum(tris.values()), glb_bytes=size)
 
 
+# Miniaturas (H11): la web las muestra como máximo a 180 px CSS, es decir 360 px
+# en pantallas de densidad 2. El original de 640 px queda en blender/renders/.
+THUMBNAIL_WEB_SIZE = 360
+THUMBNAIL_WEB_QUALITY = 85
+
+
+def export_thumbnail(master, target, size=THUMBNAIL_WEB_SIZE, quality=THUMBNAIL_WEB_QUALITY):
+    """Copia web de una miniatura: WebP con transparencia, reducida a size × size px."""
+    image = bpy.data.images.load(master, check_existing=False)
+    image.scale(size, size)
+    image.file_format = 'WEBP'
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    image.save(filepath=target, quality=quality)
+    bpy.data.images.remove(image)
+    print(f'Miniatura web: {os.path.basename(target)} ({os.path.getsize(target) / 1024:.0f} KB)')
+
+
+def thumbnail_paths(here, name):
+    """Original (PNG, blender/renders/) y copia web (WebP, public/images/products/) de una miniatura."""
+    project = os.path.dirname(here)
+    return (os.path.join(here, 'renders', f'{name}_miniatura.png'),
+            os.path.join(project, 'public', 'images', 'products', f'{name}.webp'))
+
+
 def product_paths(here, name, thumbnail=None):
     """Rutas estándar de un producto a partir de la carpeta blender/."""
     project = os.path.dirname(here)
+    master, web = thumbnail_paths(here, thumbnail or name)
     return dict(
         glb=os.path.join(project, 'public', 'models', f'{name}.glb'),
         out=os.path.join(here, 'out'),
         renders=os.path.join(here, 'renders'),
-        thumbnail=os.path.join(project, 'public', 'images', 'products', f'{thumbnail or name}.png'),
+        thumbnail=master,
+        thumbnail_web=web,
     )
 
 

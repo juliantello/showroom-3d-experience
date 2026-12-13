@@ -14,7 +14,9 @@ import Shelf from './Shelf.jsx'
  * - Letrero: textura procedural con la categoría de cada vitrina.
  * - Contenido (M4, blender/stock.py): productos de catálogo y cajas con marcas
  *   ficticias, unidos por material en un GLB por tema (stock-<tema>.glb). Se
- *   carga solo cuando la vitrina ya está (children de GlbProduct).
+ *   carga solo cuando la vitrina ya está (children de GlbProduct). No proyecta
+ *   sombra (H11): el mueble ya lo sombrea y la oclusión viene horneada; así el
+ *   pase de sombras dibuja 84 000 triángulos y 21 draw calls menos por fotograma.
  * - Respaldo: la estantería procedural de los Sprint 1-2 (Shelf.jsx).
  */
 const MATERIALS = { Glass: createGlassMaterial }
@@ -31,11 +33,11 @@ export default function Vitrine({ position, rotationY, theme }) {
   return (
     <group position={position} rotation-y={rotationY}>
       <GlbProduct name="vitrine" screens={SIGN_SCREENS[theme]} materials={MATERIALS} fallback={<Shelf />}>
-        <GlbProduct name={`stock-${theme}`} fallback={null} />
+        <GlbProduct name={`stock-${theme}`} fallback={null} castShadow={false} />
       </GlbProduct>
     </group>
   )
 }
 
 useGLTF.preload(modelUrl('vitrine'))
-for (const theme of Object.keys(SHELF_THEMES)) useGLTF.preload(modelUrl(`stock-${theme}`))
+// El contenido (stock-<tema>) se precarga al final, desde la bienvenida (H11, preloads.js).

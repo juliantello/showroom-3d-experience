@@ -15,7 +15,8 @@
     "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py catalog.py stock.py avatar.py door.py sign.py tv.py",
     "model:laptop": "node blender/run.mjs laptop.py",
     "model:avatar": "node blender/run.mjs avatar.py",
-    "model:entrance": "node blender/run.mjs door.py sign.py tv.py"
+    "model:entrance": "node blender/run.mjs door.py sign.py tv.py",
+    "model:thumbnails": "node blender/run.mjs thumbnails.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

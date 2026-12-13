@@ -32,9 +32,10 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |
 | `out/textures/` | Texturas horneadas en PNG |
-| `renders/` | Evidencias por producto: `_heroe`, `_detalle`, `_trasera`, despliegue UV (`_uv`) y, en el portátil, comparación `_antes` |
+| `renders/` | Evidencias por producto: `_heroe`, `_detalle`, `_trasera`, despliegue UV (`_uv`), la miniatura original de 640 px (`_miniatura`) y, en el portátil, comparación `_antes` |
+| `thumbnails.py` | Regenera las miniaturas web desde los originales, sin volver a renderizar (`npm run model:thumbnails`, H11) |
 | `../public/models/<producto>.glb` | Modelos que carga la web |
-| `../public/images/products/<producto>.png` | Miniaturas con fondo transparente (bienvenida y panel informativo) |
+| `../public/images/products/<producto>.webp` | Miniaturas web con fondo transparente (bienvenida y panel informativo): WebP de 360 px, ~20 KB cada una (H11) |
 
 ## Flujo de cada producto (`pipeline.build_asset`)
 
@@ -58,7 +59,9 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 6. **Exportación glTF/GLB** con texturas WebP, tangentes y **compresión Draco** de la geometría
    (la cámara pasó de 1,4 MB a 0,64 MB). La web sirve el decodificador desde `public/draco/`.
 7. **Evidencias.** Renders con encuadre automático (`framed_shot`), miniatura con fondo transparente
-   y sombra (*shadow catcher*) y despliegue UV dibujado sobre la AO.
+   y sombra (*shadow catcher*) y despliegue UV dibujado sobre la AO. La miniatura se renderiza a
+   640 px en `renders/` y `export_thumbnail` guarda la copia web en WebP de 360 px (la interfaz la
+   muestra como máximo a 180 px CSS, 360 px en pantallas de densidad 2).
 
 ## Productos
 

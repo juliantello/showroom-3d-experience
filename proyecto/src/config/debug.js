@@ -7,3 +7,9 @@
 const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
 
 export const PHYSICS_DEBUG = params.has('fisica')
+
+/**
+ * - ?perf: panel con fps, tiempo por fotograma, draw calls, triángulos y memoria
+ *   de la GPU (H11). También publica los datos en `window.__showroomPerf`.
+ */
+export const PERF_DEBUG = params.has('perf')

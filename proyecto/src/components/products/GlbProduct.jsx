@@ -23,6 +23,8 @@ import ModelErrorBoundary from './ModelErrorBoundary.jsx'
  * fallback: versión procedural de los Sprint 1-2, mientras carga o si falla.
  * children: se dibujan junto al modelo solo cuando el GLB ha cargado (no con el respaldo).
  * onLoad(model): recibe la copia de la escena ya montada (p. ej. para animar nodos).
+ * castShadow: false para modelos cuya sombra no se ve (H11: el contenido de las
+ *   vitrinas, que ya queda a la sombra del mueble y trae la oclusión horneada).
  */
 useGLTF.setDecoderPath(assetUrl('draco/'))
 
@@ -40,7 +42,7 @@ function createScreenTextures(screens) {
 const NO_SCREENS = {}
 const NO_MATERIALS = {}
 
-function GlbModel({ url, screens, materials, onLoad }) {
+function GlbModel({ url, screens, materials, onLoad, castShadow }) {
   const { scene } = useGLTF(url)
   const textures = useDisposableTexture(createScreenTextures, screens)
 
@@ -76,11 +78,11 @@ function GlbModel({ url, screens, materials, onLoad }) {
       if (!object.isMesh) return
       const name = object.material.name
       object.material = screenMaterials[name] ?? customMaterials[name] ?? object.material
-      object.castShadow = !object.material.transparent
+      object.castShadow = castShadow && !object.material.transparent
       object.receiveShadow = true
     })
     return root
-  }, [scene, screenMaterials, customMaterials])
+  }, [scene, screenMaterials, customMaterials, castShadow])
 
   useEffect(() => {
     onLoad?.(model)
@@ -95,13 +97,14 @@ export default function GlbProduct({
   materials = NO_MATERIALS,
   fallback,
   onLoad,
+  castShadow = true,
   children,
 }) {
   const url = modelUrl(name)
   return (
     <ModelErrorBoundary name={`${name}.glb`} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GlbModel url={url} screens={screens} materials={materials} onLoad={onLoad} />
+        <GlbModel url={url} screens={screens} materials={materials} onLoad={onLoad} castShadow={castShadow} />
         {children}
       </Suspense>
     </ModelErrorBoundary>

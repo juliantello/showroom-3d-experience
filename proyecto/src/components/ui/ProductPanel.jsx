@@ -35,8 +35,8 @@ export default function ProductPanel({ product, onClose, closeHint, inspecting =
           className="product-panel__image"
           src={assetUrl(product.image)}
           alt=""
-          width="640"
-          height="640"
+          width="360"
+          height="360"
         />
       )}
 

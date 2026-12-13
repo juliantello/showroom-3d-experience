@@ -26,8 +26,8 @@ export default function WelcomeScreen({ onEnter }) {
                 className="welcome__product-image"
                 src={assetUrl(product.image)}
                 alt={product.name}
-                width="640"
-                height="640"
+                width="360"
+                height="360"
               />
               <span className="welcome__product-name">{product.name}</span>
             </li>
