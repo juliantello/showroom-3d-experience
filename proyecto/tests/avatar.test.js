@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AVATAR, ROOM } from '../src/config/sceneConfig.js'
+import { AVATAR, ROOM, THIRD_PERSON } from '../src/config/sceneConfig.js'
 import { ENTRANCE_CLEAR_WIDTH, FACADE_Z, SIDEWALK } from '../src/data/buildingLayout.js'
 import { approachVelocity, dampAngle, inputToDirection, yawFromDirection } from '../src/utils/avatarMotion.js'
 import { lookAngles } from '../src/utils/viewpoint.js'
@@ -46,7 +46,7 @@ test('el yaw del avatar usa la misma convención que la cámara', () => {
     assert.ok(near(yawFromDirection(x, z), lookAngles([0, 0, 0], [x, 0, z]).yaw))
   }
   // Girar hacia la dirección W con la cámara por defecto mantiene yaw 0.
-  const w = inputToDirection(keys({ forward: true }), AVATAR.cameraYaw)
+  const w = inputToDirection(keys({ forward: true }), THIRD_PERSON.initialYaw)
   assert.ok(near(yawFromDirection(w.x, w.z), AVATAR.spawn.yaw))
 })
 

@@ -1,16 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
-import * as THREE from 'three'
 import { AVATAR, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
 import { approachVelocity, dampAngle, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
 import AvatarPlaceholder from './AvatarPlaceholder.jsx'
+import { useThirdPersonCamera } from './useThirdPersonCamera.js'
 
-const UP = new THREE.Vector3(0, 1, 0)
-const cameraTarget = new THREE.Vector3()
-const cameraGoal = new THREE.Vector3()
-const cameraOffset = new THREE.Vector3()
 const MIN_TURN_SPEED = 0.05 // m/s: por debajo, el avatar conserva su orientación
 
 const spawnTranslation = () => {
@@ -32,8 +28,8 @@ const spawnTranslation = () => {
  *   4. El cuerpo se mueve a la posición corregida.
  * El avatar gira suavemente hacia donde camina.
  *
- * Cámara: seguimiento provisional desde atrás con un ángulo fijo; la cámara
- * en tercera persona completa (órbita y colisión) llega en el H5.
+ * Cámara: tercera persona con órbita y colisión (H5, useThirdPersonCamera).
+ * El movimiento es relativo a su orientación: W avanza hacia donde mira.
  *
  * inputEnabled: false mientras la interfaz HTML tiene el teclado.
  * resetToken: al cambiar, el avatar vuelve al punto de inicio exterior.
@@ -45,7 +41,9 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
   const collider = useRef(null)
   const visual = useRef(null)
   const controller = useRef(null)
-  const motion = useRef({ vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw, cameraReady: false })
+  const motion = useRef({ vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
+  const { orbit: cameraOrbit, reset: resetCamera, update: updateCamera } = useThirdPersonCamera(inputEnabled)
+  const opacity = useRef(1)
 
   // Controlador de personaje: se crea con el mundo y se libera al desmontar.
   useEffect(() => {
@@ -74,8 +72,9 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
     if (!rigidBody) return
     rigidBody.setTranslation(spawnTranslation(), true)
     rigidBody.setNextKinematicTranslation(spawnTranslation())
-    Object.assign(motion.current, { vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw, cameraReady: false })
-  }, [resetToken])
+    Object.assign(motion.current, { vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
+    resetCamera()
+  }, [resetToken, resetCamera])
 
   useFrame(({ camera }, rawDelta) => {
     const rigidBody = body.current
@@ -86,7 +85,7 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
     const m = motion.current
 
     // 1-2. Velocidad horizontal deseada y suavizada.
-    const direction = inputToDirection(keys.current, AVATAR.cameraYaw)
+    const direction = inputToDirection(keys.current, cameraOrbit.current.yaw)
     const velocity = approachVelocity(
       { x: m.vx, z: m.vz },
       { x: direction.x * AVATAR.walkSpeed, z: direction.z * AVATAR.walkSpeed },
@@ -118,17 +117,12 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
     }
     if (visual.current) visual.current.rotation.y = m.yaw
 
-    // Cámara de seguimiento provisional.
-    cameraTarget.set(next.x, next.y + AVATAR.cameraTargetHeight, next.z)
-    cameraOffset.fromArray(AVATAR.cameraOffset).applyAxisAngle(UP, AVATAR.cameraYaw)
-    cameraGoal.copy(cameraTarget).add(cameraOffset)
-    if (m.cameraReady) {
-      camera.position.lerp(cameraGoal, 1 - Math.exp(-AVATAR.cameraDamping * delta))
-    } else {
-      camera.position.copy(cameraGoal)
-      m.cameraReady = true
+    // Cámara en tercera persona y transparencia del avatar si la cámara está cerca.
+    const nextOpacity = updateCamera(camera, next, delta, capsule)
+    if (Math.abs(nextOpacity - opacity.current) > 0.01 && visual.current) {
+      setGroupOpacity(visual.current, nextOpacity)
+      opacity.current = nextOpacity
     }
-    camera.lookAt(cameraTarget)
   })
 
   return (
@@ -148,4 +142,19 @@ export default function AvatarController({ inputEnabled = true, resetToken = 0 }
       <AvatarPlaceholder ref={visual} rotation-y={AVATAR.spawn.yaw} />
     </RigidBody>
   )
+}
+
+/** Opacidad de todas las mallas del avatar (transparente solo cuando hace falta). */
+function setGroupOpacity(group, opacity) {
+  const transparent = opacity < 0.999
+  group.traverse((object) => {
+    if (!object.isMesh) return
+    const material = object.material
+    material.opacity = opacity
+    if (material.transparent !== transparent) {
+      material.transparent = transparent
+      material.depthWrite = !transparent
+      material.needsUpdate = true
+    }
+  })
 }

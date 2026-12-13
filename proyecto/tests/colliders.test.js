@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ENTRANCE } from '../src/config/sceneConfig.js'
+import { ENTRANCE, ROOM } from '../src/config/sceneConfig.js'
 import { ENTRANCE_CLEAR_WIDTH, FRONT_WALL_Z, WALLS } from '../src/data/buildingLayout.js'
 import { BOX_OBSTACLES, OBSTACLES } from '../src/utils/collision.js'
 import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
@@ -81,4 +81,14 @@ test('ningún collider bloquea el paso libre de la entrada', () => {
     const belowTop = y - hy < ENTRANCE.height - 0.05 // el cabezal del marco solapa 2 cm
     assert.ok(!(crossesOpening && atFrontWall && belowTop), `${c.id} bloquea la entrada`)
   }
+})
+
+test('el techo cubre toda la sala a su altura (la cámara en tercera persona no sale por arriba)', () => {
+  const ceiling = byId.get('ceiling')
+  assert.ok(ceiling)
+  const [x, y, z] = ceiling.position
+  const [hx, hy, hz] = ceiling.halfExtents
+  assert.ok(Math.abs(y - hy - ROOM.height) < EPS, 'cara inferior a la altura de la sala')
+  assert.ok(x - hx <= -ROOM.width / 2 && x + hx >= ROOM.width / 2)
+  assert.ok(z - hz <= -ROOM.depth / 2 && z + hz >= ROOM.depth / 2)
 })

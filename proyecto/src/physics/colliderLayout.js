@@ -1,4 +1,4 @@
-import { EXTERIOR } from '../config/sceneConfig.js'
+import { EXTERIOR, ROOM } from '../config/sceneConfig.js'
 import { CANOPY, ENTRANCE_FRAME, WALLS } from '../data/buildingLayout.js'
 import { PRODUCTS, getPedestal } from '../data/products.js'
 import { COUNTER, SHELVES, SHELF_SIZE } from '../data/storeLayout.js'
@@ -37,6 +37,17 @@ const frame = ENTRANCE_FRAME.map((part) => box(part.id, part.position, part.size
 
 const canopy = box('canopy', CANOPY.position, CANOPY.size)
 
+/**
+ * Techo de la sala (H5): el avatar no lo alcanza, pero la cámara en tercera
+ * persona choca con él y no sale por arriba al inclinarse.
+ */
+const CEILING_THICKNESS = 0.2
+const ceiling = box(
+  'ceiling',
+  [0, ROOM.height + CEILING_THICKNESS / 2, 0],
+  [ROOM.width + ROOM.wallThickness, CEILING_THICKNESS, ROOM.depth + ROOM.wallThickness],
+)
+
 /** Exhibidores: cilindros con el radio de la base (igual que collision.js). */
 const pedestals = PRODUCTS.map((product) => {
   const pedestal = getPedestal(product)
@@ -65,4 +76,4 @@ const shelves = SHELVES.map((shelf) =>
   ),
 )
 
-export const STATIC_COLLIDERS = [ground, ...walls, ...frame, canopy, ...pedestals, counter, ...shelves]
+export const STATIC_COLLIDERS = [ground, ...walls, ...frame, canopy, ceiling, ...pedestals, counter, ...shelves]

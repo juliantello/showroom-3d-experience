@@ -41,7 +41,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | M2 | Los otros 5 productos en Blender + `GlbProduct` genérico + Draco + miniaturas del panel | **Implementado, sin commit**; falta prueba manual |
 | M3 | Vitrinas de vidrio (productos dentro, no manipulables) en lugar de las estanterías + **tercera vitrina** en el tramo derecho de la pared frontal; temas: izquierda teléfonos y relojes, derecha audio, frontal gaming y accesorios | **Implementado, sin commit**; falta prueba manual |
 | M4 | Productos de catálogo dentro de las vitrinas (estuche de audífonos, consola + mando, parlante, batería, mouse, teclado, cajas de teléfono/reloj/audífonos) con **marcas ficticias** (Nubra = teléfonos, Vexo = audio, Kairo = gaming, Orbik = accesorios), arte de cajas compuesto en Blender, *static batching* por vitrina; presupuesto de modelos 5 → 6 MB. Aprobado: **sin precios** (etiquetas solo con nombre), mando simple, **dos pasos** con revisión de renders | **Implementado, sin commit** (pasos 1 y 2); falta prueba manual |
-| H5 | Cámara en tercera persona completa (órbita + colisión de cámara) | Pendiente |
+| H5 | Cámara en tercera persona: órbita con arrastre + colisión de cámara (sin zoom, por decisión del usuario) | **Implementado, sin commit**; falta prueba manual |
 | H6 | Sustituir cápsula por RobotExpressive con animaciones idle/walk | Pendiente |
 | H7 | Puerta corrediza automática con sensor y collider coordinado | Pendiente |
 | H8–H12 | Sprint 4: proximidad, tecla E, panel, animaciones por producto, inspección, optimización y presentación (HU23–HU29) | Pendiente — concretar el plan con el usuario |
@@ -85,7 +85,13 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   `Vitrine.jsx` carga `stock-<tema>` como hijo del GLB de la vitrina (cajas provisionales eliminadas).
   Pruebas en `models.test.js` (presupuesto total 6 MB, hoy 5,3 MB). `npm test` 111/111, lint y build OK.
   `npm run models` = 6 productos + vitrina + catálogo + contenido (~8 min).
-- Siguiente paso: prueba manual de M1–M4 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
+- H5 (2026-12-13): `utils/thirdPersonCamera.js` (funciones puras), `components/avatar/useThirdPersonCamera.js`
+  (arrastre + `world.castShape` con esfera de 0,2 m; acercarse inmediato, alejarse suave; avatar semitransparente
+  si la cámara está cerca), `THIRD_PERSON` en `sceneConfig.js` (reemplaza `AVATAR.camera*`), collider `ceiling`.
+  OJO: en rapier3d-compat 0.12 `castShape` ignora `EXCLUDE_SENSORS`; se filtra con predicado `!isSensor()`
+  (verificado en Node con los colliders reales). Sin recentrado automático (con movimiento relativo a la cámara
+  haría caminar en círculos al usar A/D). Pruebas `tests/thirdPersonCamera.test.js`. `npm test` 120/120.
+- Siguiente paso: prueba manual de M1–M4 y H5 y de H4 en el navegador (avatar sale de la acera, WASD, choca con paredes
   y exhibidores, cambio de modo en Configuración, Reiniciar recorrido); después proponer el H5 y esperar aprobación.
 
 ## Comandos

@@ -139,7 +139,6 @@ export const MODE_OPTIONS = {
  * - skin: separación que mantiene el controlador de personaje con los obstáculos.
  * - acceleration / deceleration: cambio de velocidad por segundo (m/s²).
  * - turnDamping: rapidez con que el avatar gira hacia la dirección de avance.
- * - camera*: cámara de seguimiento provisional (la tercera persona completa es el H5).
  */
 export const AVATAR = {
   spawn: { position: [0, 0.05, 9], yaw: 0 },
@@ -155,10 +154,31 @@ export const AVATAR = {
   stepHeight: 0.15,
   snapToGround: 0.2,
   maxSlope: (45 * Math.PI) / 180,
-  cameraYaw: 0,
-  cameraOffset: [0, 1.4, 3.6],
-  cameraTargetHeight: 1.3,
-  cameraDamping: 6,
+}
+
+/**
+ * Cámara en tercera persona del modo avatar (Sprint 3, H5, HU17).
+ * Ángulos en radianes (misma convención que la cámara: yaw 0 = detrás del avatar
+ * mirando hacia -Z; pitch positivo = cámara por encima mirando hacia abajo).
+ * - distance: distancia fija al punto que se mira (sin zoom por decisión del usuario).
+ * - targetHeight: altura sobre los pies del punto que se mira (hombros/cabeza).
+ * - collisionRadius: radio de la esfera que se lanza para no atravesar nada.
+ * - minDistance: distancia mínima aunque haya un obstáculo muy cerca.
+ * - releaseDamping: rapidez con que vuelve a su distancia tras un obstáculo
+ *   (acercarse es inmediato, para no atravesar nada ni un cuadro).
+ * - fade: el avatar se vuelve semitransparente cuando la cámara está cerca.
+ */
+export const THIRD_PERSON = {
+  initialYaw: 0,
+  initialPitch: 0.35,
+  distance: 3.8,
+  targetHeight: 1.3,
+  minPitch: -0.3,
+  maxPitch: 1.1,
+  collisionRadius: 0.2,
+  minDistance: 0.15,
+  releaseDamping: 4,
+  fade: { start: 1.2, end: 0.6, minOpacity: 0.25 },
 }
 
 /** Duración (s) de la transición suave entre puntos de vista. */
