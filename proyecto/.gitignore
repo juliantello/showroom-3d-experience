@@ -13,3 +13,4 @@ dist-ssr
 *.blend1
 __pycache__/
 blender/out/textures/
+blender/out/promo/

@@ -53,7 +53,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | Hecho (commit `6c00000`); verificado en Chrome headless |
 | M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `31c1df3` y `b0e7a13`); verificado en Chrome headless |
 | M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Hecho: paso 1 (commit `8660e9e`), paso 2 **sin commit**; verificado en Chrome headless |
-| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | **Siguiente hito**: presentar el plan y esperar aprobación (ver «Para continuar en otro equipo») |
+| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers`. Plan aprobado el 2026-12-14 con las recomendaciones: video con sonido en la TV de audífonos (la del portátil conserva su anuncio), quiosco = catálogo que abre el panel, opción «Sonido» en Configuración. Dos pasos: 1) video, audio y matcap en Blender, 2) integración web | Paso 1 hecho **sin commit** (2026-12-14), esperando revisión de los renders; paso 2 pendiente |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -267,12 +267,28 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   con su aro, pantalla del monitor, farolas sin mapeo de tonos, suelos con anisotropía 8, el avatar se detiene ante la
   baranda (z 14,52 < 15,1), entra y E abre el panel; sin errores de consola. Desde la plaza: 373 draw calls y 398 k
   triángulos (dentro: 176 y 200 k). No verificado en navegador: Vista libre y los respaldos.
+- M6 paso 2 con commit `186840c`; `sprint-4` subida a `origin/sprint-4` (comprobado el 2026-12-14). En este equipo el Node
+  por defecto es 18.20 (sí tiene `node --test`).
+- S4c paso 1 (2026-12-14, sin commit): `blender/promo_video.py` → `public/media/promo.webm` (VP9 900 kbps + Opus, 1,41 MB),
+  `promo.mp4` (H.264 + AAC, 1,47 MB, para Safari) y `promo-poster.webp` (14 KB). 12 s en bucle, 960 × 540 a 30 fps: los 6
+  productos importados de sus GLB giran sobre un pedestal (2 s cada uno, empieza por los audífonos) con nombre, eslogan y luces
+  de su color; fundidos a negro hechos en el VSE; audio sintetizado en `blender/lib/audio_synth.py` (pad periódico en 12 s +
+  una campana por producto, sin recursos de terceros). EEVEE, ~3 min en total. `--preview` (solo la hoja
+  `renders/promo_fotogramas.png`) y `--reuse-frames`. OJO: la preferencia de interpolación no afecta a `keyframe_insert`
+  desde Python; hay que fijarla en las curvas (`set_interpolation` del script), si no los colores se mezclan entre tramos.
+  No se guarda `.blend` (13 MB). `blender/matcap.py` → `public/images/matcaps/clay.webp` (256 px, 3 KB; original en
+  `renders/matcap_arcilla.png`). `pipeline.text_mesh` ganó `align_x` (por defecto `CENTER`, sin cambios en los demás modelos).
+  `npm run media` / `media:promo` / `media:matcap`; `blender/out/promo/` ignorado en git. Pruebas `tests/media.test.js`
+  (cabeceras WebM/MP4, códecs, duración 12 s, póster 960 × 540, los 6 productos, matcap 256 px). Verificado decodificando los
+  dos videos en Blender: fundidos en los cortes (brillo 0,03 frente a 0,27 a mitad de tramo), bucle sin salto, audio de 12 s
+  en ambos. `npm test` 263/263, lint OK.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: S4c. Lo pendiente, en orden, está en «Para continuar en otro equipo».
+- Siguiente paso: revisión de los renders del S4c paso 1 por el usuario y, con su aprobación, el paso 2 (integración web).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
 
-**1. En el equipo actual, antes de irse** (la rama `sprint-4` todavía NO está en GitHub; el paso 2 del M6 no tiene commit):
+**1. En el equipo actual, antes de irse** (HECHO el 2026-12-13: commit `186840c` subido a `origin/sprint-4`; se deja como
+referencia del procedimiento):
 
 ```bash
 git add CLAUDE.md proyecto/src/components/scene/Exterior.jsx proyecto/src/components/scene/ProceduralExterior.jsx proyecto/src/components/scene/Pedestal.jsx proyecto/src/components/scene/PedestalBody.jsx proyecto/src/components/scene/ProductDisplay.jsx proyecto/src/components/scene/Room.jsx proyecto/src/components/scene/store/Counter.jsx proyecto/src/components/scene/store/ProceduralCounter.jsx proyecto/src/config/sceneConfig.js proyecto/src/utils/proceduralTextures.js proyecto/src/utils/textureFiltering.js proyecto/tests/models.test.js proyecto/tests/textureFiltering.test.js

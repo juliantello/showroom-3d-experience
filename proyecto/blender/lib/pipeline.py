@@ -282,7 +282,7 @@ def inter_font(weight='SemiBold'):
     return bpy.data.fonts.load(path, check_existing=True)
 
 
-def text_mesh(body, size, depth=0.0, bold=0.0, spacing=1.0, resolution=3, weight='SemiBold'):
+def text_mesh(body, size, depth=0.0, bold=0.0, spacing=1.0, resolution=3, weight='SemiBold', align_x='CENTER'):
     """
     Texto 3D (H7) con Inter (inter_font, SIL OFL 1.1): bmesh en el plano XY, centrado en X e Y, cara frontal hacia +Z
     en z = depth y trasera en z = 0 (depth = 0: texto plano, solo la cara).
@@ -294,7 +294,7 @@ def text_mesh(body, size, depth=0.0, bold=0.0, spacing=1.0, resolution=3, weight
     curve.font = inter_font(weight)
     curve.body = body
     curve.size = size
-    curve.align_x = 'CENTER'
+    curve.align_x = align_x  # 'LEFT' alinea también cada línea de un texto de varias líneas
     curve.align_y = 'CENTER'
     curve.space_character = spacing
     curve.offset = bold

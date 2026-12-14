@@ -147,3 +147,22 @@ Verificado el 2026-12-13:
 Project Authors, SIL Open Font License 1.1: permite usarla, incrustarla y redistribuirla con su licencia).
 No se usa la Inter *variable* que trae Blender porque sus contornos se solapan y el relleno sale con
 huecos, ni fuentes del sistema (Segoe UI es de Microsoft y no se puede redistribuir).
+
+## Multimedia 3D y matcap (S4c, `npm run media`)
+
+- **`promo_video.py`** (`npm run media:promo`, ~3 min): video de 12 s en bucle para la TV de la zona de audio.
+  1. Escena EEVEE: importa los 6 GLB de `public/models/`, los normaliza (radio 0,31 m, apoyados en el
+     pedestal) y los muestra uno tras otro (60 fotogramas cada uno, giro de 90°), con nombre y eslogan en
+     texto 3D y luces del color de cada producto. Las claves de visibilidad y color se fijan como
+     `CONSTANT` en las curvas (la preferencia de interpolación no afecta a `keyframe_insert` desde Python).
+  2. Audio sintetizado por código (`lib/audio_synth.py`): pad con frecuencias múltiplos de 1/12 Hz (bucle
+     sin clic) + una campana por producto. Sin grabaciones ni sonidos de terceros.
+  3. Editor de video (VSE): fotogramas + audio + tira negra con fundidos (0,9 en cada corte).
+  4. FFmpeg de Blender: `public/media/promo.webm` (VP9 900 kbps + Opus) y `promo.mp4` (H.264 + AAC, para
+     Safari), un fotograma clave por segundo; `promo-poster.webp`. Presupuesto: 3 MB por video.
+  - Revisión: `renders/promo_fotogramas.png`. `--preview` renderiza solo esa hoja (segundos);
+    `--reuse-frames` vuelve a editar y codificar sin renderizar. Los fotogramas quedan en `out/promo/`
+    (ignorado en git). No se guarda `.blend` (con los productos importados pesaría ~13 MB).
+- **`matcap.py`** (`npm run media:matcap`): esfera de arcilla en Cycles con cámara ortográfica que la
+  encuadra exacta (luz principal arriba a la izquierda, relleno tenue, contorno detrás). Original de
+  512 px en `renders/matcap_arcilla.png`; la web usa `public/images/matcaps/clay.webp` (256 px).

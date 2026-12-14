@@ -20,7 +20,10 @@
     "model:counter": "node blender/run.mjs counter.py",
     "model:pedestals": "node blender/run.mjs pedestals.py",
     "model:exterior": "node blender/run.mjs exterior.py",
-    "model:thumbnails": "node blender/run.mjs thumbnails.py"
+    "model:thumbnails": "node blender/run.mjs thumbnails.py",
+    "media": "node blender/run.mjs matcap.py promo_video.py",
+    "media:promo": "node blender/run.mjs promo_video.py",
+    "media:matcap": "node blender/run.mjs matcap.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
