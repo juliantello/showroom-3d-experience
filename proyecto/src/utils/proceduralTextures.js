@@ -505,6 +505,67 @@ export function createCounterScreenTexture() {
   return toTexture(canvas)
 }
 
+/**
+ * Catálogo del monitor del mostrador (corrección del S4c): la misma composición que el
+ * quiosco HTML (CounterKiosk.css, a escala ×2: fondo, cabecera, 3 × 2 productos y pie),
+ * con los íconos de los anuncios en lugar de las miniaturas. Se ve de lejos y cuando el
+ * avatar tapa la pantalla (entonces el HTML se oculta): así el cambio apenas se nota y
+ * la pantalla 3D sí queda detrás del avatar.
+ * products: [{ type, name }]; width/height en px (la proporción de la pantalla).
+ */
+export function createKioskScreenTexture(products, width = 880, height = 538) {
+  const { canvas, ctx } = createCanvas(width, height)
+  const background = ctx.createRadialGradient(width * 0.2, 0, 0, width * 0.2, 0, width * 1.1)
+  background.addColorStop(0, '#123566')
+  background.addColorStop(0.55, '#0a1a33')
+  background.addColorStop(1, '#070d18')
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, width, height)
+
+  const padX = 28
+  const top = 24
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#4fd1ff'
+  ctx.font = `700 22px ${FONT_FAMILY}`
+  ctx.fillText('S H O W R O O M   3 D', padX, top + 24)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = '#eef3fb'
+  ctx.font = `600 30px ${FONT_FAMILY}`
+  ctx.fillText('Catálogo', width - padX, top + 26)
+
+  const footer = 26
+  const gridTop = top + 46
+  const gridBottom = height - 20 - footer
+  const gap = 12
+  const cols = 3
+  const rows = 2
+  const cellW = (width - padX * 2 - gap * (cols - 1)) / cols
+  const cellH = (gridBottom - gridTop - gap * (rows - 1)) / rows
+  products.slice(0, cols * rows).forEach((product, index) => {
+    const x = padX + (index % cols) * (cellW + gap)
+    const y = gridTop + Math.floor(index / cols) * (cellH + gap)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)'
+    ctx.strokeStyle = 'rgba(79, 209, 255, 0.18)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(x, y, cellW, cellH, 12)
+    ctx.fill()
+    ctx.stroke()
+    drawProductIcon(ctx, product.type, x + cellW / 2, y + cellH * 0.42, cellH * 0.5)
+    ctx.fillStyle = '#eef3fb'
+    ctx.textAlign = 'center'
+    ctx.font = `500 22px ${FONT_FAMILY}`
+    ctx.fillText(product.name, x + cellW / 2, y + cellH - 18)
+  })
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#93a4bf'
+  ctx.font = `400 20px ${FONT_FAMILY}`
+  ctx.fillText('Toca un producto para ver su ficha', width / 2, height - 20)
+  return toTexture(canvas)
+}
+
 /** Terminal de pago del mostrador (M6): «Acerque su tarjeta» con el símbolo sin contacto. */
 export function createPaymentScreenTexture() {
   const W = 192

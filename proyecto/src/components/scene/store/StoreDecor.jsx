@@ -11,13 +11,14 @@ import { AD_SCREENS, SHELVES } from '../../../data/storeLayout.js'
  * y physics/colliderLayout.js.
  *
  * S4c: selectedId / onSelect llegan al quiosco del mostrador; soundEnabled, a la
- * TV con el video promocional.
+ * TV con el video promocional; avatarPositionRef, al quiosco (se oculta si el avatar
+ * lo tapa).
  */
-export default function StoreDecor({ selectedId = null, onSelect, soundEnabled = false }) {
+export default function StoreDecor({ selectedId = null, onSelect, soundEnabled = false, avatarPositionRef = null }) {
   return (
     <group>
       <BrandSign />
-      <Counter selectedId={selectedId} onSelect={onSelect} />
+      <Counter selectedId={selectedId} onSelect={onSelect} avatarPositionRef={avatarPositionRef} />
       {SHELVES.map((shelf) => (
         <Vitrine key={shelf.id} position={shelf.position} rotationY={shelf.rotationY} theme={shelf.theme} />
       ))}

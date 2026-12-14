@@ -18,6 +18,32 @@ export function pickVideoSource(sources, canPlayType) {
  */
 export const kioskDistanceFactor = (worldWidth, cssWidth) => (400 * worldWidth) / cssWidth
 
+/**
+ * Rectángulo en pantalla (coordenadas normalizadas, −1..1) que cubren unos puntos
+ * proyectados [{ x, y }], o null si no hay puntos (todos quedaron detrás de la cámara).
+ */
+export function screenRect(points) {
+  if (points.length === 0) return null
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+}
+
+export const rectsOverlap = (a, b) =>
+  Boolean(a && b) && a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
+
+/**
+ * ¿El avatar tapa el quiosco? (corrección del S4c). El quiosco es HTML superpuesto
+ * al lienzo: no tiene profundidad y se pintaría encima del avatar. Si el avatar está
+ * más cerca de la cámara que la pantalla y su silueta (rectángulo proyectado) se
+ * solapa con la del quiosco, se oculta el HTML y se ve la pantalla 3D de debajo, que
+ * sí queda detrás del avatar.
+ * kiosk / avatar: { rect, distance } (rect de screenRect; distance a la cámara).
+ */
+export function avatarCoversKiosk(kiosk, avatar) {
+  return avatar.distance < kiosk.distance && rectsOverlap(kiosk.rect, avatar.rect)
+}
+
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k]
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]

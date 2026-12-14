@@ -140,7 +140,12 @@ export default function Experience({
           </PhysicsLayer>
         </Suspense>
       )}
-      <StoreDecor selectedId={selectedId} onSelect={onSelect} soundEnabled={soundEnabled} />
+      <StoreDecor
+        selectedId={selectedId}
+        onSelect={onSelect}
+        soundEnabled={soundEnabled}
+        avatarPositionRef={isAvatarMode ? avatarPosition : null}
+      />
       {PRODUCTS.map((product, index) => (
         <ProductDisplay
           key={product.id}

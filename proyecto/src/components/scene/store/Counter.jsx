@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { COUNTER_MODEL } from '../../../config/sceneConfig.js'
 import { COUNTER } from '../../../data/storeLayout.js'
 import { modelUrl } from '../../../utils/assets.js'
-import { createCounterScreenTexture, createPaymentScreenTexture } from '../../../utils/proceduralTextures.js'
+import { PRODUCTS } from '../../../data/products.js'
+import { createKioskScreenTexture, createPaymentScreenTexture } from '../../../utils/proceduralTextures.js'
 import GlbProduct from '../../products/GlbProduct.jsx'
 import CounterKiosk from './CounterKiosk.jsx'
 import ProceduralCounter from './ProceduralCounter.jsx'
@@ -16,15 +17,17 @@ import ProceduralCounter from './ProceduralCounter.jsx'
  * collider (COUNTER), así que la física no cambia.
  *
  * Pantallas (texturas procedurales de la web):
- * - Screen: bienvenida del monitor, que mira a los clientes. Desde el S4c, al
- *   acercarse, el quiosco HTML 3D (CounterKiosk) se monta encima con el catálogo;
- *   de lejos, o si el GLB no carga, se ve la bienvenida.
+ * - Screen: monitor que mira a los clientes. Muestra el catálogo dibujado como
+ *   textura (createKioskScreenTexture); al acercarse, el quiosco HTML 3D
+ *   (CounterKiosk), con la misma composición, se monta encima y se puede tocar.
+ *   Si el avatar tapa la pantalla, el HTML se oculta y queda la textura (que sí
+ *   respeta la profundidad). avatarPositionRef: pies del avatar (modo avatar) o null.
  * - TerminalScreen: «Acerque su tarjeta».
  * LedStrip: emisivo sin mapeo de tonos, como el resto de franjas LED.
  * Respaldo: el mostrador de primitivas de los Sprint 1-3 (ProceduralCounter).
  */
 const SCREENS = {
-  Screen: { texture: createCounterScreenTexture, emissiveIntensity: 0.9, roughness: 0.2 },
+  Screen: { texture: () => createKioskScreenTexture(PRODUCTS), emissiveIntensity: 0.9, roughness: 0.2 },
   TerminalScreen: { texture: createPaymentScreenTexture, emissiveIntensity: 0.8, roughness: 0.2 },
 }
 
@@ -39,7 +42,7 @@ const MATERIALS = {
     }),
 }
 
-export default function Counter({ selectedId = null, onSelect }) {
+export default function Counter({ selectedId = null, onSelect, avatarPositionRef = null }) {
   // Nodos del GLB que necesita el quiosco (solo existen si el GLB cargó, no con el respaldo).
   const [kiosk, setKiosk] = useState(null)
   const handleLoad = useCallback((model) => {
@@ -59,7 +62,13 @@ export default function Counter({ selectedId = null, onSelect }) {
         onLoad={handleLoad}
       />
       {kiosk && onSelect && (
-        <CounterKiosk screen={kiosk.screen} occluders={kiosk.occluders} selectedId={selectedId} onSelect={onSelect} />
+        <CounterKiosk
+          screen={kiosk.screen}
+          occluders={kiosk.occluders}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          avatarPositionRef={avatarPositionRef}
+        />
       )}
     </group>
   )

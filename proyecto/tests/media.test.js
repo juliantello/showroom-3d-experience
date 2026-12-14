@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS } from '../src/data/products.js'
 import { AD_SCREENS } from '../src/data/storeLayout.js'
 import { KIOSK, MATCAP, PROMO_VIDEO } from '../src/config/sceneConfig.js'
-import { kioskDistanceFactor, pickVideoSource, screenFrame } from '../src/utils/media.js'
+import { avatarCoversKiosk, kioskDistanceFactor, pickVideoSource, rectsOverlap, screenFrame, screenRect } from '../src/utils/media.js'
 
 /**
  * Recursos multimedia del S4c, generados con Blender (proyecto/blender/):
@@ -177,4 +177,20 @@ test('counter.glb tiene la pantalla que necesita el quiosco (nodo Screen dentro 
   // Ancho en X: el que usa screenFrame para la escala del quiosco (0,44 m).
   assert.ok(Math.abs(accessor.max[0] - accessor.min[0] - 0.44) < 0.005)
   assert.ok(KIOSK.cssWidth >= 320 && KIOSK.maxDistance > 2)
+})
+
+test('el quiosco HTML se oculta solo si el avatar está delante y lo tapa (regresión 2026-12-14)', () => {
+  assert.equal(screenRect([]), null)
+  const kioskRect = screenRect([{ x: -0.2, y: 0.1 }, { x: 0.2, y: 0.4 }, { x: 0, y: 0.2 }])
+  assert.deepEqual(kioskRect, { minX: -0.2, maxX: 0.2, minY: 0.1, maxY: 0.4 })
+  const body = { minX: -0.1, maxX: 0.1, minY: -0.6, maxY: 0.3 }
+  const aside = { minX: 0.3, maxX: 0.5, minY: -0.6, maxY: 0.3 }
+  assert.ok(rectsOverlap(kioskRect, body))
+  assert.ok(!rectsOverlap(kioskRect, aside))
+  assert.ok(!rectsOverlap(kioskRect, null), 'sin proyección (detrás de la cámara) no tapa')
+
+  const kiosk = { rect: kioskRect, distance: 4 }
+  assert.ok(avatarCoversKiosk(kiosk, { rect: body, distance: 2.5 }), 'avatar entre la cámara y la pantalla')
+  assert.ok(!avatarCoversKiosk(kiosk, { rect: body, distance: 5 }), 'avatar detrás del mostrador: el quiosco se ve')
+  assert.ok(!avatarCoversKiosk(kiosk, { rect: aside, distance: 2.5 }), 'avatar al lado: el quiosco se ve')
 })

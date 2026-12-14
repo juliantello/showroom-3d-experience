@@ -335,6 +335,14 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   cajas sin grupo, con la trampa de Rapier documentada; paredes laterales y vitrina del fondo). `npm test` 278/278, lint y
   build OK. En Chrome headless el mismo recorrido deja la cámara en x ≥ −6,7 (cara interior −6,9 menos la esfera de 0,2 m).
   REGLA: con @react-three/rapier no pasar props opcionales con valor `undefined`; omitir la clave.
+- Corrección 2026-12-14 (avisada por el usuario: «el monitor del mostrador sale por encima del avatar»): el HTML de drei
+  no tiene profundidad y se pintaba sobre el avatar cuando este quedaba entre la cámara y el monitor. `CounterKiosk` proyecta
+  cada fotograma las 4 esquinas de la pantalla y la caja del avatar (pies + 1,7 m) y, si se solapan en pantalla y el avatar
+  está más cerca, oculta el HTML (`visibility`; también la oclusión por rayos pasa por `onOcclude`). Debajo, el material
+  `Screen` muestra ahora el mismo catálogo (`createKioskScreenTexture`; `createCounterScreenTexture` queda sin uso), que sí
+  queda detrás del avatar. `avatarPositionRef` llega de Experience → StoreDecor → Counter → CounterKiosk (solo modo avatar).
+  Funciones puras `screenRect`, `rectsOverlap`, `avatarCoversKiosk` en `utils/media.js`. `npm test` 279/279, lint y build OK.
+  Chrome headless: caminando de lado frente al mostrador el quiosco pasa visible → oculto (avatar delante) → visible; sin errores.
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -355,7 +363,7 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 278/278 (requiere Node 18+: node --test no existe en Node 16)
+npm test        # debe dar 279/279 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
