@@ -21,6 +21,10 @@ const MATERIALS = { Glass: createGlassMaterial }
  * - sensor="camera" (Vista libre): basta con que la cámara entre en la zona.
  * state: ref creada con createDoorState() (la comparte con DoorColliders).
  * Respaldo: ProceduralDoor (mismos nombres de nodo).
+ *
+ * No proyecta sombra: la luz direccional viene de fuera (+Z) y el edificio no
+ * proyecta sombras, así que la del cabezal caía suelta en el suelo de la sala,
+ * a metro y medio de la entrada (ver Lights.jsx).
  */
 export default function AutomaticDoor({ state, sensor = 'camera' }) {
   const leaves = useRef([])
@@ -48,6 +52,7 @@ export default function AutomaticDoor({ state, sensor = 'camera' }) {
         name="door"
         materials={MATERIALS}
         onLoad={handleLoad}
+        castShadow={false}
         fallback={<ProceduralDoor onLoad={handleLoad} />}
       />
     </group>

@@ -22,14 +22,14 @@ const PLATE_BACK = -0.01 // cara trasera de la placa respecto a `position`
  * emisiva, línea LED), escalado para que la placa mida lo mismo que la
  * procedural (width + 0.3). Respaldo: la versión de los Sprint 1-2, un panel
  * oscuro y el texto con MeshBasicMaterial (no le afecta la iluminación).
- * castShadow: false en la fachada (la luz direccional solo cubre la sala; el
- * resto del exterior tampoco proyecta sombra).
+ * Sin sombra por defecto: va pegado a una pared (o a la fachada) y la luz
+ * direccional atraviesa el edificio, que no proyecta sombras (ver Lights.jsx).
  */
 export default function BrandSign({
   position = BRAND_SIGN.position,
   width = BRAND_SIGN.width,
   height = BRAND_SIGN.height,
-  castShadow = true,
+  castShadow = false,
 }) {
   const scale = (width + PLATE_MARGIN.x) / SIGN_MODEL.width
   return (

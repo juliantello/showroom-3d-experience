@@ -350,6 +350,14 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   Blender ≈ 89; 0,62 solo bajaba a 183 por el mapeo de tonos); (3) `BrandSign` acepta `castShadow` y el letrero de la
   fachada ya no proyecta sombra (el del fondo sí). `npm test` 280/280, lint y build OK. Chrome headless: losetas 0,3,
   letrero de fachada con 0 de 5 mallas con sombra, el reloj llega a +0,067 / +0,087 m con brillo 1,55–2,16; sin errores.
+- Sombras mal ubicadas (2026-12-14, avisadas por el usuario: TV del video y puerta): la luz direccional (`Lights.jsx`,
+  posición [4, 8, 5]) viene de fuera y el edificio no proyecta sombra, así que atraviesa techo y paredes. Lo pegado a la
+  pared derecha o a la fachada sombreaba el suelo de la sala: la TV del video y la vitrina de audio (luz desde detrás de
+  la pared) y el cabezal de la puerta (rectángulo suelto a ~1,5 m de la entrada y franjas diagonales). Ahora no proyectan
+  sombra las TV (`AdScreen`, `PromoTv`), las vitrinas (`Vitrine`; `Shelf` ganó `castShadow`), la puerta (`AutomaticDoor`,
+  `ProceduralDoor`) y los letreros (`BrandSign`, `castShadow` = false por defecto). Siguen proyectando los objetos sueltos:
+  exhibidores, productos, mostrador y avatar. `tests/shadows.test.js` (2). `npm test` 282/282, lint y build OK. Chrome
+  headless: sin las sombras sueltas, mirando a la puerta 243 → 189 draw calls; sin errores.
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -370,7 +378,7 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 280/280 (requiere Node 18+: node --test no existe en Node 16)
+npm test        # debe dar 282/282 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```

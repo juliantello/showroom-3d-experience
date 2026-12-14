@@ -26,11 +26,11 @@ export default function ProceduralDoor({ onLoad }) {
           <mesh position-y={floorGap + h / 2} material={glass}>
             <boxGeometry args={[w - 0.02, h, 0.01]} />
           </mesh>
-          <mesh position-y={floorGap + RAIL.height / 2} castShadow>
+          <mesh position-y={floorGap + RAIL.height / 2}>
             <boxGeometry args={[w, RAIL.height, RAIL.depth]} />
             <meshStandardMaterial color="#9aa3ad" metalness={0.8} roughness={0.35} />
           </mesh>
-          <mesh position-y={floorGap + h - TOP_RAIL / 2} castShadow>
+          <mesh position-y={floorGap + h - TOP_RAIL / 2}>
             <boxGeometry args={[w, TOP_RAIL, RAIL.depth]} />
             <meshStandardMaterial color="#9aa3ad" metalness={0.8} roughness={0.35} />
           </mesh>

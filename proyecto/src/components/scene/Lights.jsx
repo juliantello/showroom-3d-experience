@@ -8,7 +8,11 @@ const SHADOW_EXTENT = Math.max(ROOM.width / 2, ROOM.depth / 2 + EXTERIOR.sidewal
 /**
  * Iluminación del showroom.
  * - hemisphereLight: luz de relleno suave (cielo/suelo).
- * - directionalLight: luz principal que proyecta sombras.
+ * - directionalLight: luz principal que proyecta sombras. Viene de fuera (+X,
+ *   +Z) y el edificio no proyecta sombras (las atravesaría): solo proyectan los
+ *   objetos sueltos (exhibidores, productos, mostrador, avatar). Lo pegado a una
+ *   pared o a la fachada (TV, vitrinas, letreros, puerta) va con castShadow
+ *   false; si no, su sombra cae suelta en el suelo (tests/shadows.test.js).
  * - Environment con Lightformers: mapa de entorno generado localmente
  *   (sin descargar HDRIs) para que los materiales metálicos y brillantes
  *   tengan reflejos. Se renderiza una sola vez (frames=1) por rendimiento.

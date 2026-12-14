@@ -18,7 +18,7 @@ const BOX_STYLES = [
  * Geometría local: ancho en X (a lo largo de la pared), fondo en Z,
  * abierta hacia +Z. La rotación de `SHELVES` la orienta hacia la sala.
  */
-export default function Shelf({ position, rotationY }) {
+export default function Shelf({ position, rotationY, castShadow = true }) {
   const { width, height, depth } = SHELF_SIZE
   const spacing = (height - BOARD) / (LEVELS - 1)
 
@@ -32,7 +32,7 @@ export default function Shelf({ position, rotationY }) {
 
       {/* Laterales metálicos */}
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * (width / 2 - 0.02), height / 2, 0]} castShadow receiveShadow>
+        <mesh key={side} position={[side * (width / 2 - 0.02), height / 2, 0]} castShadow={castShadow} receiveShadow>
           <boxGeometry args={[0.04, height, depth]} />
           <ShelfFrameMaterial />
         </mesh>
@@ -43,7 +43,7 @@ export default function Shelf({ position, rotationY }) {
         const y = BOARD / 2 + level * spacing
         return (
           <group key={level}>
-            <mesh position-y={y} castShadow receiveShadow>
+            <mesh position-y={y} castShadow={castShadow} receiveShadow>
               <boxGeometry args={[width - 0.04, BOARD, depth]} />
               <ShelfFrameMaterial />
             </mesh>

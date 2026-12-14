@@ -67,7 +67,6 @@ export default function Exterior() {
         position={EXTERIOR_SIGN.position}
         width={EXTERIOR_SIGN.width}
         height={EXTERIOR_SIGN.height}
-        castShadow={false}
       />
     </group>
   )
