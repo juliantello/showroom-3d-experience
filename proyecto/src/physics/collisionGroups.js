@@ -34,6 +34,23 @@ export const COLLIDER_GROUPS = {
   boundary: interactionGroups([GROUP.boundary]),
 }
 
+/**
+ * Props de grupos para un collider de @react-three/rapier: { collisionGroups } solo
+ * si el collider tiene grupo; si no, un objeto VACÍO.
+ *
+ * OJO (corrección de 2026-12-14): @react-three/rapier aplica una prop cuando la clave
+ * existe (`key in options`), aunque valga undefined, y setCollisionGroups(undefined)
+ * deja el collider en el grupo 0 (no pertenece a ninguno). Con
+ * `collisionGroups={COLLIDER_GROUPS[collider.group]}` todas las paredes, el techo, el
+ * mostrador y las vitrinas quedaron en el grupo 0 desde el S4a: el avatar las seguía
+ * respetando (su controlador no filtra por grupos), pero la consulta de la cámara, que
+ * sí filtra (CAMERA_QUERY_GROUPS), las atravesaba.
+ */
+export function colliderGroupProps(collider) {
+  const groups = COLLIDER_GROUPS[collider.group]
+  return groups === undefined ? {} : { collisionGroups: groups }
+}
+
 /** Consulta de la cámara: choca con todo menos con los límites invisibles. */
 export const CAMERA_QUERY_GROUPS = interactionGroups(
   ALL_GROUPS,

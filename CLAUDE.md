@@ -53,7 +53,8 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | Hecho (commit `6c00000`); verificado en Chrome headless |
 | M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `31c1df3` y `b0e7a13`); verificado en Chrome headless |
 | M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Hecho: paso 1 (commit `8660e9e`), paso 2 **sin commit**; verificado en Chrome headless |
-| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers`. Plan aprobado el 2026-12-14 con las recomendaciones: video con sonido en la TV de audífonos (la del portátil conserva su anuncio), quiosco = catálogo que abre el panel, opción «Sonido» en Configuración. Dos pasos: 1) video, audio y matcap en Blender, 2) integración web | Hecho: paso 1 (commit `dba5b1e`), paso 2 **sin commit** (2026-12-14); verificado en Chrome headless 15/15 |
+| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers`. Plan aprobado el 2026-12-14 con las recomendaciones: video con sonido en la TV de audífonos (la del portátil conserva su anuncio), quiosco = catálogo que abre el panel, opción «Sonido» en Configuración. Dos pasos: 1) video, audio y matcap en Blender, 2) integración web | Hecho: paso 1 (commit `dba5b1e`), paso 2 (commit `90612ef`); verificado en Chrome headless 15/15 |
+| Fix S4a | La cámara en tercera persona atravesaba paredes, techo, mostrador y vitrinas (desde el S4a) | Corregido el 2026-12-14 **sin commit**; probado con Rapier 0.19 y en Chrome headless |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -283,7 +284,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   dos videos en Blender: fundidos en los cortes (brillo 0,03 frente a 0,27 a mitad de tramo), bucle sin salto, audio de 12 s
   en ambos. `npm test` 263/263, lint OK.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- S4c paso 2, integración web (2026-12-14, paso 1 aprobado por el usuario; sin commit):
+- S4c paso 2, integración web (2026-12-14, paso 1 aprobado por el usuario; commit `90612ef`):
   - Video y audio 3D: `store/PromoTv.jsx` en la TV `PROMO_VIDEO.screenId` = `ad-headphones` (la del portátil conserva su
     anuncio). `<video>` creado una vez (sin añadir al DOM), fuente elegida con `pickVideoSource` (WebM; MP4 si no hay VP9),
     póster hasta el evento `playing` y luego `VideoTexture` (flipY false, sRGB) en un `MeshBasicMaterial` sin mapeo de tonos
@@ -321,6 +322,19 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
     nada; M y el botón ponen el matcap (7 mallas) y lo quitan; Esc sale y restaura; sin «Sonido» el video sigue silenciado;
     sin errores de consola (solo dos avisos de librerías: `THREE.Clock` obsoleto en R3F y los parámetros de inicio de Rapier).
   - No verificado: el sonido real por altavoces (headless no tiene salida de audio), Safari (MP4) y los respaldos.
+- Corrección 2026-12-14 (avisada por el usuario: «se dañaron los límites al colocar la cámara cerca de las paredes»):
+  desde el S4a la cámara en tercera persona atravesaba paredes, techo, mostrador, vitrinas y marco de la puerta (se
+  reprodujo en Chrome: avatar en x = −4,7 junto a la pared izquierda, cámara en x = −8,15, fuera de la tienda).
+  Causa: `StaticColliders` pasaba `collisionGroups={COLLIDER_GROUPS[collider.group]}` a todas las cajas; para las que no
+  tienen grupo el valor era `undefined` y @react-three/rapier aplica la prop si la CLAVE existe (`key in options`):
+  `setCollisionGroups(undefined)` deja el collider en el grupo 0. El avatar no lo notaba (su controlador no filtra por
+  grupos) y los exhibidores sí frenaban la cámara (cilindros, sin la prop). La prueba no lo detectó porque montaba el mundo
+  sin aplicar grupos. Arreglo: `colliderGroupProps(collider)` en `physics/collisionGroups.js` (objeto vacío sin grupo) y
+  `{...colliderGroupProps(collider)}` en `StaticColliders`. `tests/cameraCast.test.js` monta ahora el mundo como el
+  componente (props de grupos con la regla `key in`, y giro en Y) y suma 2 pruebas de regresión (grupos por defecto en las
+  cajas sin grupo, con la trampa de Rapier documentada; paredes laterales y vitrina del fondo). `npm test` 278/278, lint y
+  build OK. En Chrome headless el mismo recorrido deja la cámara en x ≥ −6,7 (cara interior −6,9 menos la esfera de 0,2 m).
+  REGLA: con @react-three/rapier no pasar props opcionales con valor `undefined`; omitir la clave.
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -341,7 +355,7 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 276/276 (requiere Node 18+: node --test no existe en Node 16)
+npm test        # debe dar 278/278 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
