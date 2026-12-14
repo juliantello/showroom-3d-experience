@@ -52,7 +52,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | **Implementado, sin commit**; probado con Rapier 0.19 y en Chrome headless |
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | **Implementado, sin commit**; verificado en Chrome headless |
 | M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (pasos 1 y 2, sin commit); verificado en Chrome headless |
-| M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Pendiente |
+| M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Paso 1 hecho (mostrador, exhibidores y exterior; sin commit), falta el paso 2 (integración web) |
 | S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | Pendiente (después del M6) |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
@@ -234,8 +234,30 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   pasa a x = −4 (en x = 4 está la vitrina). `npm test` 235/235, lint y build OK. Chrome headless: building.glb 200, sin
   respaldo, 9 vidrios con Fresnel, piso repetido con anisotropía 8, el edificio no proyecta sombras, el avatar entra por la
   puerta y E abre el panel; sin errores de consola.
+- M6 paso 1, mostrador (2026-12-13): `blender/counter.py` → `counter.glb` (329 KB, 3 646 triángulos). Nodos `Counter` (cuerpo
+  de superficie sólida con esquinas redondeadas y hueco del personal hecho con booleana, 37 listones de madera al frente,
+  cubierta de cuarzo con 5 cm de vuelo, zócalo retranqueado con LED), `Monitor` con su `Screen` (0,44 × 0,275 m, mira a los
+  clientes girado −0,3 rad hacia el centro: ahí irá el quiosco HTML del S4c) y `Terminal` con `TerminalScreen`. El cuerpo
+  coincide con la caja del collider (COUNTER). Atlas de 1024 (AO + madera horneada). `npm run model:counter`.
+  `npm test` 240/240, lint OK. Modelos 7,23 MB de 8 MB.
+- M6 paso 1, exhibidores y exterior (2026-12-13, mostrador aprobado por el usuario):
+  `blender/pedestals.py` → `pedestals.glb` (83 KB, 2 560 triángulos): nodos `PedestalStandard` (r 0,6 × 1 m) y
+  `PedestalCompact` (r 0,45 × 0,7 m), ambos en el origen; zócalo retranqueado con LED, tambor de superficie sólida (r abajo,
+  0,97·r arriba), banda de acero y tapa de cuarzo con la cara superior a la altura exacta y el borde en r (donde la web
+  dibuja el aro GLSL). `blender/exterior.py` → `exterior.glb` (394 KB, 14 426 triángulos): `Plaza` (= PLAZA), `Sidewalks`
+  (franja de 0,65 m y acera de enfrente), `Street` (calzada de 8 m en y = −0,15), `Lot` (terreno de 60 m sin la huella del
+  local), `Curbs` (granito, piezas de 1 m), `Markings` (línea central, bordes, cebra frente a la entrada), `Planters`/`Plants`
+  (jardineras laterales con la cara interior en el límite lateral y de esquina junto al local), `Trees` (dos, en las
+  jardineras de esquina), `Bollards` (bolardos con baranda: el límite frontal) y `Lamps` (dos farolas hacia la calle).
+  Losetas (512 px) y asfalto (512 px) horneados en parches que se repiten sin costuras con ruido 4D sobre un toro
+  (`torus_noise`); atlas de 512 px. Para no pasar del presupuesto: todos los materiales del atlas llevan detalle (si no, el
+  exportador guarda la oclusión dos veces), las marcas viales no entran en el atlas y los bordillos no tienen la cara enterrada
+  (1 069 → 394 KB). Pruebas en `models.test.js` (medidas = PEDESTALS, plaza = PLAZA, nada invade la zona transitable,
+  calzada un bordillo más abajo, texturas que se repiten). `npm run model:pedestals` / `model:exterior`.
+  `npm test` 253/253, lint OK. Modelos 7,70 MB de 8 MB.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: commit del M5 por el usuario; luego el M6 (mostrador, exhibidores y exterior), previa aprobación.
+- Siguiente paso: revisión de los renders de exhibidores y exterior; luego M6 paso 2 (Counter.jsx, Pedestal.jsx y
+  Exterior.jsx con los GLB y las versiones actuales como respaldo).
   Sigue pendiente la prueba manual de M2–M4, H4–H11 y S4 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos

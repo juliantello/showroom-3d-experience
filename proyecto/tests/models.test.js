@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
-import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
-import { AVATAR_MODEL, ENTRANCE, ROOM } from '../src/config/sceneConfig.js'
-import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, WALLS } from '../src/data/buildingLayout.js'
+import { COUNTER, SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
+import { AVATAR_MODEL, ENTRANCE, EXTERIOR, PEDESTALS, ROOM } from '../src/config/sceneConfig.js'
+import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, PLAZA, PLAZA_BOUNDARIES, WALLS } from '../src/data/buildingLayout.js'
 import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
 
 /**
@@ -43,6 +43,19 @@ const FURNITURE = {
   },
   sign: { nodes: ['Sign'], screens: [] },
   tv: { nodes: ['TV', 'Screen'], screens: ['Screen'] },
+  // M6: mostrador. Monitor (quiosco HTML en el S4c) y terminal con pantallas propias.
+  counter: {
+    nodes: ['Counter', 'Monitor', 'Screen', 'Terminal', 'TerminalScreen'],
+    screens: ['Screen', 'TerminalScreen'],
+  },
+  // M6: exhibidores (un nodo por tamaño, ambos en el origen; la web clona el que toca).
+  pedestals: { nodes: ['PedestalStandard', 'PedestalCompact'], screens: [] },
+  // M6: exterior. Los suelos (texturas que se repiten) y las marcas viales no llevan oclusión.
+  exterior: {
+    nodes: ['Plaza', 'Sidewalks', 'Street', 'Lot', 'Curbs', 'Markings', 'Planters', 'Plants', 'Trees', 'Bollards', 'Lamps'],
+    screens: [],
+    replaced: ['Pavers', 'Asphalt', 'Lot', 'RoadPaint'],
+  },
   // M5: edificio. El piso (textura que se repite) y las luces (emisivas) no llevan oclusión.
   building: {
     nodes: ['Shell', 'Facade', 'FacadeGlass', 'Floor', 'Lights'],
@@ -460,5 +473,106 @@ test('edificio: el porcelanato es una textura que se repite (color, rugosidad y 
     // 33071 = CLAMP_TO_EDGE: con él la textura no se repetiría.
     assert.notEqual(sampler.wrapS, 33071)
     assert.notEqual(sampler.wrapT, 33071)
+  }
+})
+
+// --- M6: mostrador (blender/counter.py) ---
+test('mostrador: el mueble ocupa la caja del collider (COUNTER) y solo la cubierta vuela 5 cm', () => {
+  const { width, height, depth } = COUNTER.size
+  const body = boxOf(models.counter, 'Counter')
+  assert.ok(near(body.max[0], width / 2 + 0.05, 0.003) && near(body.min[0], -width / 2 - 0.05, 0.003), 'ancho')
+  assert.ok(near(body.max[2], depth / 2 + 0.05, 0.003) && near(body.min[2], -depth / 2 - 0.05, 0.003), 'fondo')
+  assert.ok(near(body.min[1], 0) && near(body.max[1], height, 0.003), `alto ${body.min[1]}..${body.max[1]}`)
+  const script = readFileSync(new URL('../blender/counter.py', import.meta.url), 'utf8')
+  const dims = script.match(/WIDTH, HEIGHT, DEPTH = ([\d., ]+)/)[1].split(',').map(Number)
+  assert.deepEqual(dims, [width, height, depth])
+})
+
+test('mostrador: monitor y terminal apoyados sobre la cubierta, con la pantalla del monitor hacia los clientes', () => {
+  const top = COUNTER.size.height
+  for (const name of ['Monitor', 'Terminal']) {
+    const box = boxOf(models.counter, name)
+    assert.ok(near(box.min[1], top, 0.003), `${name} apoya en y = ${box.min[1].toFixed(3)}`)
+  }
+  // Pantalla del quiosco (S4c): delante del soporte (+Z = clientes) y de 0,44 m de ancho (16:10).
+  const screen = boxOf(models.counter, 'Screen')
+  const monitor = boxOf(models.counter, 'Monitor')
+  assert.ok((screen.min[2] + screen.max[2]) / 2 > (monitor.min[2] + monitor.max[2]) / 2 - 0.05, 'mira hacia +Z')
+  assert.ok(screen.max[0] - screen.min[0] > 0.35 && screen.max[1] - screen.min[1] > 0.2, 'tamaño de la pantalla')
+})
+
+// --- M6: exhibidores (blender/pedestals.py) ---
+test('exhibidores: miden lo que PEDESTALS y no pasan del radio del collider', () => {
+  const nodes = { standard: 'PedestalStandard', compact: 'PedestalCompact' }
+  for (const [kind, { radius, height }] of Object.entries(PEDESTALS)) {
+    const box = boxOf(models.pedestals, nodes[kind])
+    assert.ok(near(box.min[1], 0, 0.001), `${kind}: base en y = ${box.min[1]}`)
+    // La cara superior a la altura exacta: ahí se apoyan el producto y el aro con shader.
+    assert.ok(near(box.max[1], height, 0.001), `${kind}: alto ${box.max[1]}`)
+    const reach = Math.max(...box.max.filter((_, axis) => axis !== 1), ...box.min.filter((_, axis) => axis !== 1).map(Math.abs))
+    assert.ok(near(reach, radius, 0.002), `${kind}: radio ${reach.toFixed(3)}`)
+    assert.ok(reach <= radius * 1.05, 'cabe en el collider')
+  }
+})
+
+test('exhibidores: los dos nodos están en el origen (la web los coloca en cada producto)', () => {
+  for (const name of ['PedestalStandard', 'PedestalCompact']) {
+    const node = models.pedestals.nodes.find((n) => n.name === name)
+    assert.ok(!node.translation && !node.rotation && !node.scale, `${name}: transformación identidad`)
+  }
+})
+
+// --- M6: exterior (blender/exterior.py) ---
+const exteriorScript = readFileSync(new URL('../blender/exterior.py', import.meta.url), 'utf8')
+
+test('exterior: exterior.py usa las medidas de la plaza de sceneConfig (EXTERIOR)', () => {
+  assert.equal(Number(exteriorScript.match(/^PLAZA_MARGIN = ([\d.]+)/m)[1]), EXTERIOR.plazaMargin)
+  assert.equal(Number(exteriorScript.match(/^PLAZA_DEPTH = ([\d.]+)/m)[1]), EXTERIOR.plazaDepth)
+  assert.equal(Number(exteriorScript.match(/^SITE = ([\d.]+)/m)[1]) * 2, EXTERIOR.groundSize)
+})
+
+test('exterior: el pavimento de la plaza es justo el rectángulo transitable (PLAZA), a nivel del piso', () => {
+  const plaza = boxOf(models.exterior, 'Plaza')
+  assert.ok(near(plaza.min[0], PLAZA.minX) && near(plaza.max[0], PLAZA.maxX), `x ${plaza.min[0]}..${plaza.max[0]}`)
+  assert.ok(near(plaza.min[2], PLAZA.minZ) && near(plaza.max[2], PLAZA.maxZ), `z ${plaza.min[2]}..${plaza.max[2]}`)
+  assert.ok(near(plaza.min[1], 0) && near(plaza.max[1], 0), 'plano en y = 0')
+})
+
+test('exterior: jardineras, bolardos y farolas marcan los límites sin invadir la plaza', () => {
+  const planters = boxOf(models.exterior, 'Planters')
+  const bollards = boxOf(models.exterior, 'Bollards')
+  const lamps = boxOf(models.exterior, 'Lamps')
+  // Jardineras laterales: su cara interior es el límite lateral y terminan en el frente de la plaza.
+  const side = PLAZA_BOUNDARIES.find((wall) => wall.id === 'boundary-right')
+  const sideFace = side.position[0] - side.size[0] / 2
+  assert.ok(near(sideFace, PLAZA.maxX), 'el límite lateral empieza en el borde de la plaza')
+  assert.ok(planters.max[0] > PLAZA.maxX + 0.3 && planters.min[0] < PLAZA.minX - 0.3, 'jardineras a ambos lados')
+  assert.ok(planters.max[2] <= PLAZA.maxZ + 0.001, `las jardineras no pasan del frente (z ${planters.max[2]})`)
+  // Bolardos, baranda y farolas: delante del límite frontal, a todo lo ancho de la plaza.
+  for (const [name, box] of [['bolardos', bollards], ['farolas', lamps]]) {
+    assert.ok(box.min[2] >= PLAZA.maxZ, `${name} fuera de la plaza (z ${box.min[2].toFixed(3)})`)
+  }
+  assert.ok(bollards.min[0] <= PLAZA.minX && bollards.max[0] >= PLAZA.maxX, 'la baranda cierra todo el frente')
+})
+
+test('exterior: la calzada queda un bordillo más abajo que la plaza', () => {
+  const street = models.exterior.meshes[models.exterior.nodes.find((node) => node.name === 'Street').mesh]
+  const { min } = models.exterior.accessors[street.primitives[0].attributes.POSITION]
+  assert.ok(near(min[1], -0.15), `calzada en y = ${min[1]}`)
+  const curbs = boxOf(models.exterior, 'Curbs')
+  assert.ok(curbs.min[2] > PLAZA.maxZ && near(curbs.max[1], 0), 'bordillo al otro lado de la franja, enrasado')
+})
+
+test('exterior: losetas y asfalto son texturas que se repiten (color, rugosidad y normales)', () => {
+  const gltf = models.exterior
+  for (const name of ['Pavers', 'Asphalt']) {
+    const material = gltf.materials.find((m) => m.name === name)
+    const pbr = material.pbrMetallicRoughness
+    for (const texture of [pbr.baseColorTexture, pbr.metallicRoughnessTexture, material.normalTexture]) {
+      assert.ok(texture, `${name}: falta una textura`)
+      const sampler = gltf.samplers?.[gltf.textures[texture.index].sampler] ?? {}
+      assert.notEqual(sampler.wrapS, 33071, `${name}: CLAMP_TO_EDGE`)
+      assert.notEqual(sampler.wrapT, 33071, `${name}: CLAMP_TO_EDGE`)
+    }
   }
 })
