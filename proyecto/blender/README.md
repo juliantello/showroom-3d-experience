@@ -166,3 +166,14 @@ huecos, ni fuentes del sistema (Segoe UI es de Microsoft y no se puede redistrib
 - **`matcap.py`** (`npm run media:matcap`): esfera de arcilla en Cycles con cámara ortográfica que la
   encuadra exacta (luz principal arriba a la izquierda, relleno tenue, contorno detrás). Original de
   512 px en `renders/matcap_arcilla.png`; la web usa `public/images/matcaps/clay.webp` (256 px).
+- **`ambient_audio.py`** (`npm run media:ambient`, segundos): música de ambiente en bucle sin cortes.
+  - Fuente: **«Friday Routine», de Michael Ramir C.**, descargada de [Mixkit](https://mixkit.co/free-stock-music)
+    con la licencia gratuita de Mixkit (uso libre en proyectos, sin citar obligatoriamente; no se permite
+    redistribuir el archivo suelto). El original va en `proyecto/audio-fuentes/` y no se sube a git; sin él, el
+    script conserva el `public/media/ambient.mp3` del repositorio.
+  - Recorta el fundido final, une el final con el inicio con un fundido cruzado de igual potencia (3 s), normaliza
+    a ≈ −20 dBFS y añade 0,5 s de margen a cada lado (el retardo del codificador MP3 no rompe el empalme).
+    Salida: `public/media/ambient.mp3` (128 kbps, 1,4 MB; bucle de 91,25 s) y `renders/ambient_loop.json`
+    (puntos del bucle, que deben coincidir con `AMBIENT_MUSIC` en `sceneConfig.js`).
+  - Desde el 2026-12-14 la TV del video queda en silencio (`PROMO_VIDEO.sound = false`): chocaba con esta
+    música. Su pista de audio sigue dentro de los videos, sin usarse.

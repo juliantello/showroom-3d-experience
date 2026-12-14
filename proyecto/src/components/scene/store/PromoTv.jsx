@@ -144,6 +144,8 @@ function useVideoSound(video, enabled) {
  * TV de pared con el video promocional (S4c). Mismo modelo que las demás
  * (tv.glb); el material Screen se sustituye por uno sin iluminación cuyo mapa es
  * el póster y luego el video. Origen: centro de la imagen, como AdScreen.
+ * Con PROMO_VIDEO.sound = false (desde el 2026-12-14) el video va siempre en
+ * silencio y no se crea el audio 3D: chocaba con la música de ambiente.
  */
 export default function PromoTv({ soundEnabled, fallback }) {
   const material = useMemo(
@@ -152,7 +154,7 @@ export default function PromoTv({ soundEnabled, fallback }) {
   )
   const materials = useMemo(() => ({ Screen: () => material }), [material])
   const video = usePromoVideo(material)
-  useVideoSound(video, soundEnabled)
+  useVideoSound(video, PROMO_VIDEO.sound && soundEnabled)
   const { height, depth } = AD_SCREEN_SIZE
 
   return (
@@ -160,7 +162,7 @@ export default function PromoTv({ soundEnabled, fallback }) {
       <group position={[0, -height / 2, -depth / 2]}>
         <GlbProduct name="tv" materials={materials} castShadow={false} fallback={fallback} />
       </group>
-      <PromoAudio video={video} />
+      {PROMO_VIDEO.sound && <PromoAudio video={video} />}
     </>
   )
 }

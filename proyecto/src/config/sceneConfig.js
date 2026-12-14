@@ -340,6 +340,19 @@ export const MATCAP = {
 }
 
 /**
+ * Música de ambiente (HU14; desde el 2026-12-14): «Friday Routine», de Michael Ramir C.
+ * (Mixkit, licencia gratuita de Mixkit), preparada con blender/ambient_audio.py.
+ * loopStart / loopEnd: tramo que se repite sin cortes (blender/renders/ambient_loop.json;
+ * el archivo lleva 0,5 s de margen a cada lado). volume: ganancia de la música.
+ */
+export const AMBIENT_MUSIC = {
+  src: 'media/ambient.mp3',
+  loopStart: 0.5,
+  loopEnd: 91.75,
+  volume: 0.35,
+}
+
+/**
  * Video promocional con sonido 3D (S4c): blender/promo_video.py.
  * - screenId: TV de pared que lo muestra (AD_SCREENS); la otra conserva su anuncio.
  * - sources: en orden de preferencia; se elige la primera que el navegador
@@ -348,9 +361,13 @@ export const MATCAP = {
  * - audio: THREE.PositionalAudio en el centro de la TV. Modelo de distancia
  *   inverso: volumen completo hasta refDistance y cae suavemente al alejarse.
  *   Suena solo con «Sonido» activado en Configuración.
+ * - sound: false desde el 2026-12-14 (decisión del usuario): la TV queda en silencio
+ *   porque chocaba con la música de ambiente. El audio 3D (PromoAudio) se conserva:
+ *   con true vuelve a sonar.
  */
 export const PROMO_VIDEO = {
   screenId: 'ad-headphones',
+  sound: false,
   sources: [
     { src: 'media/promo.webm', type: 'video/webm; codecs="vp9, opus"' },
     { src: 'media/promo.mp4', type: 'video/mp4' },

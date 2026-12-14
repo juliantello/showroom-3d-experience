@@ -21,7 +21,8 @@
     "model:pedestals": "node blender/run.mjs pedestals.py",
     "model:exterior": "node blender/run.mjs exterior.py",
     "model:thumbnails": "node blender/run.mjs thumbnails.py",
-    "media": "node blender/run.mjs matcap.py promo_video.py",
+    "media": "node blender/run.mjs matcap.py promo_video.py ambient_audio.py",
+    "media:ambient": "node blender/run.mjs ambient_audio.py",
     "media:promo": "node blender/run.mjs promo_video.py",
     "media:matcap": "node blender/run.mjs matcap.py"
   },

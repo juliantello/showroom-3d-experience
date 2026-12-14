@@ -358,6 +358,17 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   `ProceduralDoor`) y los letreros (`BrandSign`, `castShadow` = false por defecto). Siguen proyectando los objetos sueltos:
   exhibidores, productos, mostrador y avatar. `tests/shadows.test.js` (2). `npm test` 282/282, lint y build OK. Chrome
   headless: sin las sombras sueltas, mirando a la puerta 243 → 189 draw calls; sin errores.
+- Música de ambiente (2026-12-14, pedido por el usuario: los sonidos sintetizados eran genéricos; solo ambiente y TV, sin
+  sonidos nuevos): «Friday Routine», de Michael Ramir C. (Mixkit, licencia gratuita de Mixkit). Original en
+  `proyecto/audio-fuentes/` (ignorado en git). `blender/ambient_audio.py` (`npm run media:ambient`, también en `npm run
+  media`): bucle de 91,25 s con fundido cruzado, márgenes de 0,5 s → `public/media/ambient.mp3` (1,4 MB) y
+  `blender/renders/ambient_loop.json`. `AMBIENT_MUSIC` en `sceneConfig.js`. `utils/showroomAudio.js`: la música se descarga
+  y decodifica al activar «Sonido» y se repite con `AudioBufferSourceNode` (loopStart/loopEnd); si no carga, suena el
+  acorde de antes; la campanilla no cambia. Con `?perf`, `window.__showroomAudio.playing` (music / pad / null).
+  TV del video en silencio por decisión del usuario (chocaba con la música): `PROMO_VIDEO.sound = false`; `PromoAudio`
+  se conserva (con true vuelve el audio 3D). `tests/ambientAudio.test.js` (7, con un AudioContext simulado).
+  `npm test` 289/289, lint y build OK. Chrome headless: ambient.mp3 descargado, suena la música en bucle, 0 audios 3D en
+  la escena; sin errores. No verificado: oírla por altavoces (headless no tiene salida de audio).
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -378,7 +389,7 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 282/282 (requiere Node 18+: node --test no existe en Node 16)
+npm test        # debe dar 289/289 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
