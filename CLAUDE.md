@@ -369,6 +369,12 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   se conserva (con true vuelve el audio 3D). `tests/ambientAudio.test.js` (7, con un AudioContext simulado).
   `npm test` 289/289, lint y build OK. Chrome headless: ambient.mp3 descargado, suena la música en bucle, 0 audios 3D en
   la escena; sin errores. No verificado: oírla por altavoces (headless no tiene salida de audio).
+- Limpieza del repositorio (2026-12-14, aprobada por el usuario): `.gitignore` en la raíz (sistema, editores,
+  `.claude/settings.local.json`, `*.log`); en `proyecto/.gitignore`, `Thumbs.db`, `desktop.ini` y `blender/renders/*` salvo
+  `*_miniatura.png` y `ambient_loop.json`. `git rm --cached` de 99 archivos generados (siguen en disco): las 18 texturas de
+  `blender/out/textures/` (estaban versionadas desde antes de la regla) y 81 renders de revisión (~78 MB). El historial
+  (127 MB en `.git`) no se reescribe. Pendiente de decisión del usuario: los `.blend` de `blender/out/` (11 MB), subir el
+  documento maestro `.docx` y cuál de `netlify.toml` / `proyecto/vercel.json` conservar. `npm test` 289/289.
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -394,7 +400,9 @@ npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
 
-- Los GLB, los `.blend` (`blender/out/`) y los renders van en el repositorio: para seguir con la web NO hace falta Blender.
+- Los GLB y los `.blend` (`blender/out/`) van en el repositorio: para seguir con la web NO hace falta Blender. Los renders
+  de revisión (`blender/renders/`) y las texturas horneadas (`blender/out/textures/`) NO (desde el 2026-12-14): los
+  regeneran los scripts; solo se versionan las `*_miniatura.png` y `ambient_loop.json` (las usan las pruebas).
   Solo para regenerar modelos: Blender 4.5 (o `BLENDER_PATH`); `blender/out/textures/` se regenera solo. `avatar.py`
   necesita además MPFB2 2.0.18 + `makehuman_system_assets_cc0` (instrucciones en `blender/README.md`).
 - Presupuesto de modelos: 7,70 MB de 8 MB (`tests/models.test.js`); un modelo nuevo grande obliga a pedir subirlo.

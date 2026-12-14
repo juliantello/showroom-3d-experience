@@ -1,0 +1,13 @@
+# Raíz del repositorio (la app y sus reglas están en proyecto/.gitignore)
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores y herramientas locales
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
+*.log
