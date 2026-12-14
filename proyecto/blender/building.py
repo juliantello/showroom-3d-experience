@@ -91,7 +91,8 @@ def log(message):
 def materials():
     return [
         P.new_material('Paint', '#d5d9e0', roughness=0.88),
-        P.new_material('Ceiling', '#3a404c', roughness=0.95),
+        # Emisión leve: el cielo raso mira hacia abajo y no recibe la luz principal de la web (como en Room.jsx).
+        P.new_material('Ceiling', '#3a404c', roughness=0.95, emission='#2a303b', emission_strength=1.0),
         P.new_material('Roof', '#3b3e43', roughness=0.95),
         P.new_material('Cladding', '#3a4049', metallic=0.35, roughness=0.5),
         P.new_material('Joint', '#121418', roughness=0.7),

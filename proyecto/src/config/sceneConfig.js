@@ -167,6 +167,19 @@ export const AVATAR = {
 }
 
 /**
+ * Edificio modelado en Blender (M5, blender/building.py → building.glb).
+ * Los paneles del techo y la franja LED son emisivos sin mapeo de tonos (como los
+ * de primitivas); floorAnisotropy: filtrado del porcelanato visto de canto.
+ */
+export const BUILDING_MODEL = {
+  name: 'building',
+  panelColor: '#fff6ea',
+  panelIntensity: 1.2,
+  ledIntensity: 2,
+  floorAnisotropy: 8,
+}
+
+/**
  * Avatar humano del modo recorrido (Sprint 3, H6): public/models/avatar.glb,
  * generado con blender/avatar.py (MPFB2, recursos CC0; animaciones propias).
  * - clips: nombres de las animaciones del GLB (reposo y caminar, en bucle).

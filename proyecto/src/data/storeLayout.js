@@ -1,5 +1,4 @@
 import { ROOM } from '../config/sceneConfig.js'
-import { FRONT_SIDE_CENTER_X } from './buildingLayout.js'
 
 /**
  * Distribución del mobiliario y la ambientación de la tienda.
@@ -51,19 +50,23 @@ export const SHELF_THEMES = {
   gaming: { label: 'Gaming y accesorios', colors: ['#06343a', '#14b8a6'] },
 }
 
+/** Centro (x) de la vitrina del fondo (M5). */
+export const BACK_SHELF_X = 4.3
+
 export const SHELVES = [
   { id: 'shelf-left', theme: 'phones', position: [-WALL_X + SHELF_SIZE.depth / 2, 0, 1.6], rotationY: Math.PI / 2 },
   { id: 'shelf-right', theme: 'audio', position: [WALL_X - SHELF_SIZE.depth / 2, 0, 1.6], rotationY: -Math.PI / 2 },
   {
-    // Tramo derecho de la pared frontal (simétrica a la pantalla del tramo izquierdo).
-    id: 'shelf-front',
+    // M5: la fachada es de vidrio, así que la vitrina gaming pasa a la pared del fondo,
+    // a la derecha del mostrador (entre este y la pantalla de la pared derecha).
+    id: 'shelf-back',
     theme: 'gaming',
-    position: [FRONT_SIDE_CENTER_X, 0, WALL_Z - SHELF_SIZE.depth / 2],
-    rotationY: Math.PI,
+    position: [BACK_SHELF_X, 0, -WALL_Z + SHELF_SIZE.depth / 2],
+    rotationY: 0,
   },
 ]
 
-/** Pantallas publicitarias: una por producto. */
+/** Pantallas publicitarias de las paredes laterales (la del frente se quitó en el M5: la fachada es de vidrio). */
 export const AD_SCREEN_SIZE = { width: 2.4, height: 1.35, bezel: 0.06, depth: 0.06 }
 
 export const AD_SCREENS = [
@@ -82,15 +85,6 @@ export const AD_SCREENS = [
     colors: ['#4a0d14', '#e0573d'],
     position: [WALL_X - AD_SCREEN_SIZE.depth / 2, 2.1, -3.2],
     rotationY: -Math.PI / 2,
-  },
-  {
-    id: 'ad-phone',
-    productId: 'phone',
-    tagline: 'Todo en la palma de tu mano',
-    colors: ['#3a1c8c', '#c2408f'],
-    // Tramo izquierdo de la pared frontal: el centro queda libre para la entrada.
-    position: [-FRONT_SIDE_CENTER_X, 2.1, WALL_Z - AD_SCREEN_SIZE.depth / 2],
-    rotationY: Math.PI,
   },
 ]
 

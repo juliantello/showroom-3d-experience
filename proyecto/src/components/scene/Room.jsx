@@ -1,79 +1,79 @@
-import { ROOM } from '../../config/sceneConfig.js'
-import { PRODUCTS } from '../../data/products.js'
-import { WALLS } from '../../data/buildingLayout.js'
-import { createFloorTextures } from '../../utils/proceduralTextures.js'
-import { useDisposableTexture } from '../../hooks/useDisposableTexture.js'
-
-const { width, depth, height, wallThickness: t } = ROOM
-
-// Una baldosa por metro cuadrado.
-const makeFloorTextures = () => createFloorTextures({ tilesX: width, tilesZ: depth })
+import { useCallback } from 'react'
+import { useGLTF } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { BUILDING_MODEL } from '../../config/sceneConfig.js'
+import { createGlassMaterial } from '../../utils/glassMaterial.js'
+import { modelUrl } from '../../utils/assets.js'
+import GlbProduct from '../products/GlbProduct.jsx'
+import ProceduralBuilding from './ProceduralBuilding.jsx'
 
 /**
- * Sala principal: piso, cuatro paredes, techo, paneles de luz y franja LED.
- * Las paredes son cajas (no planos) y coinciden con los límites de navegación.
- * Sus medidas vienen de data/buildingLayout.js: la pared frontal tiene el
- * hueco de la entrada (dos tramos laterales y un dintel).
- * Solo reciben sombras; no las proyectan para no oscurecer el interior.
+ * Edificio de la tienda (M5): building.glb, modelado en Blender (blender/building.py).
+ * Paredes con zócalo y revestimiento exterior, fachada de vidrio a cada lado de
+ * la puerta, techo con paneles LED, marquesina y piso de porcelanato con
+ * texturas horneadas que se repiten. Respaldo: el edificio de primitivas de
+ * los Sprint 1-3 (ProceduralBuilding).
+ *
+ * Sustituciones de materiales (constantes del módulo, como pide GlbProduct):
+ * - Glass: el vidrio de la web con Fresnel (el mismo de vitrinas y puerta).
+ * - LightPanel / LedStrip: emisivos sin mapeo de tonos, como los paneles anteriores.
+ * Los colliders no cambian: salen de WALLS y ENTRANCE_FRAME (buildingLayout.js),
+ * y tests/models.test.js comprueba que el modelo coincide con esos datos.
+ * El edificio no proyecta sombras (como antes): la luz principal está dentro
+ * de la sala y el techo oscurecería todo.
  */
+const MATERIALS = {
+  Glass: createGlassMaterial,
+  LightPanel: () =>
+    new THREE.MeshStandardMaterial({
+      name: 'LightPanel',
+      color: '#ffffff',
+      emissive: BUILDING_MODEL.panelColor,
+      emissiveIntensity: BUILDING_MODEL.panelIntensity,
+      toneMapped: false,
+    }),
+  LedStrip: () =>
+    new THREE.MeshStandardMaterial({
+      name: 'LedStrip',
+      color: '#4fd1ff',
+      emissive: '#4fd1ff',
+      emissiveIntensity: BUILDING_MODEL.ledIntensity,
+      toneMapped: false,
+    }),
+}
+
 export default function Room() {
+  const gl = useThree((state) => state.gl)
+
+  // El piso se ve muy de canto: con filtrado anisótropo las juntas no se emborronan a lo lejos.
+  const handleLoad = useCallback(
+    (model) => {
+      const anisotropy = Math.min(BUILDING_MODEL.floorAnisotropy, gl.capabilities.getMaxAnisotropy())
+      model.traverse((object) => {
+        if (!object.isMesh || object.material.name !== 'Porcelain') return
+        for (const texture of [object.material.map, object.material.roughnessMap, object.material.normalMap]) {
+          if (texture && texture.anisotropy !== anisotropy) {
+            texture.anisotropy = anisotropy
+            texture.needsUpdate = true
+          }
+        }
+      })
+    },
+    [gl],
+  )
+
   return (
-    <group>
-      <Floor />
-
-      {/* Paredes: acabado mate claro */}
-      {WALLS.map((wall) => (
-        <Wall key={wall.id} position={wall.position} size={wall.size} />
-      ))}
-
-      {/* Techo: su cara mira hacia abajo y no recibe la luz principal,
-          por eso tiene una leve emisión para no verse negro. */}
-      <mesh position={[0, height, 0]} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#3a404c" emissive="#2a303b" roughness={1} />
-      </mesh>
-
-      {/* Paneles de luz del techo sobre cada exhibidor (emisivos, sin coste de luces) */}
-      {PRODUCTS.map((product) => (
-        <mesh
-          key={product.id}
-          position={[product.position[0], height - 0.01, product.position[2]]}
-          rotation-x={Math.PI / 2}
-        >
-          <circleGeometry args={[0.7, 48]} />
-          <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1.2} toneMapped={false} />
-        </mesh>
-      ))}
-
-      {/* Franja LED en la base de la pared del fondo */}
-      <mesh position={[0, 0.05, -depth / 2 + t / 2 + 0.02]}>
-        <boxGeometry args={[width - t * 2, 0.04, 0.02]} />
-        <meshStandardMaterial color="#4fd1ff" emissive="#4fd1ff" emissiveIntensity={2} toneMapped={false} />
-      </mesh>
+    <group name="Edificio">
+      <GlbProduct
+        name={BUILDING_MODEL.name}
+        materials={MATERIALS}
+        castShadow={false}
+        onLoad={handleLoad}
+        fallback={<ProceduralBuilding />}
+      />
     </group>
   )
 }
 
-/**
- * Piso PBR: mapa de color (baldosas) + mapa de rugosidad
- * (baldosas semipulidas que reflejan el entorno, juntas mate).
- */
-function Floor() {
-  const { map, roughnessMap } = useDisposableTexture(makeFloorTextures)
-
-  return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
-      <planeGeometry args={[width, depth]} />
-      <meshStandardMaterial map={map} roughnessMap={roughnessMap} roughness={1} metalness={0.15} />
-    </mesh>
-  )
-}
-
-function Wall({ position, size }) {
-  return (
-    <mesh position={position} receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color="#d5d9e0" roughness={0.9} metalness={0} />
-    </mesh>
-  )
-}
+useGLTF.preload(modelUrl(BUILDING_MODEL.name))

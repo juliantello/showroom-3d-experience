@@ -18,12 +18,12 @@ test('una posición libre no se modifica', () => {
 })
 
 // Los puntos de prueba están en tramos de pared sin mobiliario
-// (las estanterías ocupan z≈0..3 en los laterales y el mostrador x≈-2..2 al fondo).
+// (las estanterías ocupan z≈0..3 en los laterales y el mostrador x≈-2..2 y, desde el M5, la vitrina gaming x≈3..5,5 al fondo).
 test('bordes: no se atraviesa ninguna de las cuatro paredes', () => {
   assert.equal(resolveMovement(99, -1).x, ROOM_LIMITS.x)
   assert.equal(resolveMovement(-99, -1).x, -ROOM_LIMITS.x)
   assert.equal(resolveMovement(0, 99).z, ROOM_LIMITS.z)
-  assert.equal(resolveMovement(4, -99).z, -ROOM_LIMITS.z)
+  assert.equal(resolveMovement(-4, -99).z, -ROOM_LIMITS.z)
 })
 
 test('esquinas: el visitante queda dentro en las cuatro esquinas', () => {

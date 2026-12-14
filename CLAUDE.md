@@ -51,7 +51,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | Hecho (commit `005a716`); medido en Chrome headless |
 | S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | **Implementado, sin commit**; probado con Rapier 0.19 y en Chrome headless |
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | **Implementado, sin commit**; verificado en Chrome headless |
-| M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | **Paso 1 hecho, sin commit**; falta la revisión de los renders por el usuario |
+| M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (pasos 1 y 2, sin commit); verificado en Chrome headless |
 | M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Pendiente |
 | S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | Pendiente (después del M6) |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
@@ -224,10 +224,18 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   AO horneada en un atlas de 2048 compartido por Shell y Facade. Renders `blender/renders/building_*.png` (importan
   door/sign/tv/vitrinas/contenido como contexto, con la vitrina gaming ya en el fondo en x = 4,3). Los colliders no cambian
   (las pruebas comprueban que el modelo coincide con WALLS, ENTRANCE_FRAME, CANOPY y PRODUCTS). `npm run model:building`.
-  `npm test` 233/233, lint OK. Modelos 6,9 MB de 8 MB.
+  `npm test` 233/233, lint OK. Modelos 6,9 MB de 8 MB. Renders aprobados por el usuario.
+- M5 paso 2 (2026-12-13): `Room.jsx` carga building.glb con `GlbProduct` (`castShadow={false}`; sustituye `Glass` por el vidrio
+  con Fresnel y `LightPanel`/`LedStrip` por emisivos sin mapeo de tonos; filtrado anisótropo ×8 en el porcelanato);
+  `BUILDING_MODEL` en `sceneConfig.js`. Respaldo: `ProceduralBuilding.jsx` (el Room anterior + umbral, marco y marquesina).
+  `Exterior.jsx` queda con suelo, acera y letrero. El cielo raso del GLB tiene la emisión leve del techo anterior.
+  `storeLayout.js`: vitrina gaming `shelf-back` en la pared del fondo (`BACK_SHELF_X` = 4,3, mirando a +Z) y sin la TV
+  `ad-phone` del frente. Pruebas: 2 nuevas en `vitrines.test.js`; el punto de la pared del fondo de `collision.test.js`
+  pasa a x = −4 (en x = 4 está la vitrina). `npm test` 235/235, lint y build OK. Chrome headless: building.glb 200, sin
+  respaldo, 9 vidrios con Fresnel, piso repetido con anisotropía 8, el edificio no proyecta sombras, el avatar entra por la
+  puerta y E abre el panel; sin errores de consola.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: revisión de los renders del M5 por el usuario; luego M5 paso 2 (integración web: Room/Exterior con
-  building.glb y las cajas actuales como respaldo, vitrina gaming al fondo, quitar la TV frontal).
+- Siguiente paso: commit del M5 por el usuario; luego el M6 (mostrador, exhibidores y exterior), previa aprobación.
   Sigue pendiente la prueba manual de M2–M4, H4–H11 y S4 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos

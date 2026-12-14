@@ -6,6 +6,7 @@ import { DOOR_REACH } from '../src/data/buildingLayout.js'
 import {
   AD_SCREENS,
   AD_SCREEN_SIZE,
+  BRAND_SIGN,
   COUNTER,
   SHELF_SIZE,
   SHELF_THEMES,
@@ -102,4 +103,19 @@ test('el interior de la vitrina cabe en su volumen', () => {
     // Bajo cada repisa cuelga su perfil LED (2,6 cm).
     assert.ok(y + clearHeight <= next - 0.026 + EPS, `nivel ${i}: altura libre ${clearHeight} m no cabe`)
   })
+})
+
+test('M5: la fachada de vidrio queda despejada (ni vitrinas ni pantallas en la pared frontal)', () => {
+  for (const { id, box } of vitrines) assert.ok(box.z + box.halfZ < WALL_Z - 0.5, `${id} está contra la fachada`)
+  for (const screen of AD_SCREENS) assert.ok(screen.position[2] < WALL_Z - 0.5, `${screen.id} está en la fachada`)
+})
+
+test('M5: la vitrina gaming está en el fondo, a la derecha del mostrador, sin tapar el letrero', () => {
+  const back = vitrines.find((v) => v.theme === 'gaming')
+  assert.ok(Math.abs(back.box.z - back.box.halfZ + WALL_Z) < 1e-6, 'contra la pared del fondo')
+  assert.ok(back.box.x - back.box.halfX > COUNTER.position[0] + COUNTER.size.width / 2, 'a la derecha del mostrador')
+  const signBottom = BRAND_SIGN.position[1] - BRAND_SIGN.height / 2
+  const signHalf = BRAND_SIGN.width / 2
+  const clearOfSign = back.box.x - back.box.halfX > signHalf || SHELF_SIZE.height < signBottom
+  assert.ok(clearOfSign, 'la vitrina tapa el letrero interno')
 })
