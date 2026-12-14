@@ -205,6 +205,8 @@ export const EXTERIOR_MODEL = {
   lampIntensity: 2.5,
   anisotropy: 8,
   anisotropic: ['Pavers', 'Asphalt'],
+  // Multiplica el color horneado de las losetas (la web las iluminaba más que Blender).
+  paversTint: 0.3,
 }
 
 /**

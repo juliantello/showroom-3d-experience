@@ -21,8 +21,11 @@ import ProceduralExterior from './ProceduralExterior.jsx'
  * - LampLight: emisivo sin mapeo de tonos (la luminaria se ve encendida). Sin
  *   luces reales: añadir luces recompila todos los shaders de la escena.
  * - Losetas y asfalto: filtrado anisótropo (se ven muy de canto).
+ * - Losetas oscurecidas con EXTERIOR_MODEL.paversTint: con la luz de la web la
+ *   plaza se veía mucho más clara que en los renders de Blender.
  * - No proyecta sombras: la luz direccional cubre la sala, no la plaza.
- * El letrero de la fachada sigue aquí (sign.glb). Respaldo: ProceduralExterior.
+ * El letrero de la fachada sigue aquí (sign.glb, también sin sombra).
+ * Respaldo: ProceduralExterior.
  */
 const MATERIALS = {
   LampLight: () =>
@@ -42,6 +45,11 @@ export default function Exterior() {
     (model) => {
       const anisotropy = Math.min(EXTERIOR_MODEL.anisotropy, gl.capabilities.getMaxAnisotropy())
       applyAnisotropy(model, EXTERIOR_MODEL.anisotropic, anisotropy)
+      // setScalar (no multiplicar): el material está en la caché de useGLTF y se
+      // vuelve a pasar por aquí en cada montaje.
+      model.traverse((object) => {
+        if (object.isMesh && object.material.name === 'Pavers') object.material.color.setScalar(EXTERIOR_MODEL.paversTint)
+      })
     },
     [gl],
   )
@@ -55,7 +63,12 @@ export default function Exterior() {
         onLoad={handleLoad}
         fallback={<ProceduralExterior />}
       />
-      <BrandSign position={EXTERIOR_SIGN.position} width={EXTERIOR_SIGN.width} height={EXTERIOR_SIGN.height} />
+      <BrandSign
+        position={EXTERIOR_SIGN.position}
+        width={EXTERIOR_SIGN.width}
+        height={EXTERIOR_SIGN.height}
+        castShadow={false}
+      />
     </group>
   )
 }

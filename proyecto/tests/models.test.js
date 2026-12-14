@@ -601,6 +601,8 @@ test('web: los materiales que sustituye o filtra la web existen en los GLB del M
   assert.equal(COUNTER_MODEL.name, 'counter')
   assert.equal(EXTERIOR_MODEL.name, 'exterior')
   for (const name of EXTERIOR_MODEL.anisotropic) assert.ok(materialNames(models.exterior).has(name), name)
+  assert.ok(EXTERIOR_MODEL.paversTint > 0 && EXTERIOR_MODEL.paversTint <= 1, 'tinte de las losetas en (0, 1]')
+  assert.ok(materialNames(models.exterior).has('Pavers'), 'Exterior.jsx tiñe el material Pavers')
   const checks = [
     ['components/scene/store/Counter.jsx', models.counter],
     ['components/scene/Exterior.jsx', models.exterior],

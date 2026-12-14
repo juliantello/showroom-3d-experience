@@ -343,6 +343,13 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   queda detrás del avatar. `avatarPositionRef` llega de Experience → StoreDecor → Counter → CounterKiosk (solo modo avatar).
   Funciones puras `screenRect`, `rectsOverlap`, `avatarCoversKiosk` en `utils/media.js`. `npm test` 279/279, lint y build OK.
   Chrome headless: caminando de lado frente al mostrador el quiosco pasa visible → oculto (avatar delante) → visible; sin errores.
+- Detalles menores corregidos (2026-12-14, pedido por el usuario): (1) reacción del reloj (H9) más visible: sube 7 cm y
+  avanza 9 cm (antes 3,5 y 5), dos giros de ±0,8 rad (antes uno de 0,55), 3,2 s, y la esfera late 4 veces (`heartbeat` en
+  `productReactions.js`); (2) plaza más oscura: `EXTERIOR_MODEL.paversTint` = 0,3 multiplica el color de `Pavers` en
+  `Exterior.jsx` (`setScalar`, el material está en la caché de useGLTF); brillo medido en la captura 207 → 135 (render de
+  Blender ≈ 89; 0,62 solo bajaba a 183 por el mapeo de tonos); (3) `BrandSign` acepta `castShadow` y el letrero de la
+  fachada ya no proyecta sombra (el del fondo sí). `npm test` 280/280, lint y build OK. Chrome headless: losetas 0,3,
+  letrero de fachada con 0 de 5 mallas con sombra, el reloj llega a +0,067 / +0,087 m con brillo 1,55–2,16; sin errores.
 - Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
@@ -363,7 +370,7 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 279/279 (requiere Node 18+: node --test no existe en Node 16)
+npm test        # debe dar 280/280 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
 npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
@@ -384,9 +391,7 @@ npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 3. **H12** (presentación final, HU29): la hace el usuario a mano.
 4. **Para después** (decisión del usuario): pintura 3D en Blender.
 
-**4. Detalles anotados (no bloquean):** la reacción del reloj (H9) es sutil; en la web la plaza se ve más clara que en
-los renders de Blender (se ajusta con el color de `Pavers`); el letrero de la fachada (`BrandSign`) proyecta sombra
-desde antes del M6.
+**4. Detalles anotados:** corregidos el 2026-12-14 (reloj, color de la plaza y sombra del letrero de la fachada).
 
 **5. Trampas conocidas:** hay dos Rapier instaladas (el navegador usa la 0.19 anidada en `@react-three/rapier`; la raíz
 tiene la 0.12): probar la física con la 0.19 (ver `tests/cameraCast.test.js`). En el equipo de origen el Node por

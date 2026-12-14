@@ -34,6 +34,12 @@ const wave = (t, start, life, peak) => {
   return { progress, opacity: peak * Math.sin(Math.PI * progress) }
 }
 
+/** Latidos: `beats` pulsos cortos entre start y end (0 fuera de ese tramo). */
+const heartbeat = (t, start, end, beats) => {
+  const progress = clamp01((t - start) / (end - start))
+  return 1.5 * Math.sin(Math.PI * beats * progress) ** 4
+}
+
 export const REACTIONS = {
   /** Portátil: la tapa casi se cierra (la pantalla se atenúa) y al reabrirse la pantalla "despierta". */
   laptop: {
@@ -67,13 +73,17 @@ export const REACTIONS = {
     }),
   },
 
-  /** Reloj: se adelanta del cojín, gira a un lado y al otro y la esfera se ilumina. */
+  /**
+   * Reloj: se eleva y adelanta del cojín, gira dos veces a cada lado y la esfera
+   * se ilumina y late como un pulso cardíaco (cuatro latidos). Antes era sutil:
+   * el reloj es pequeño y un solo giro de 0,55 rad apenas se notaba.
+   */
   smartwatch: {
-    duration: 2.6,
+    duration: 3.2,
     pose: (t) => ({
-      lift: plateau(t, 0, 0.25, 0.75, 1),
-      swing: 0.55 * Math.sin(TAU * ramp(t, 0.2, 0.8)),
-      screen: 1.0 * plateau(t, 0.15, 0.3, 0.7, 0.95),
+      lift: plateau(t, 0, 0.2, 0.8, 1),
+      swing: 0.8 * Math.sin(2 * TAU * ramp(t, 0.2, 0.8)),
+      screen: 1.4 * plateau(t, 0.1, 0.25, 0.75, 0.95) + heartbeat(t, 0.3, 0.7, 4),
     }),
   },
 

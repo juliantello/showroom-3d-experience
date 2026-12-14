@@ -99,3 +99,22 @@ test('reactionAt: limita el tiempo y avisa al terminar', () => {
   assert.equal(end.done, true)
   assert.ok(isRest('camera', end.pose))
 })
+
+test('reloj: la reacción se nota (antes era sutil) y la esfera late', () => {
+  let swing = 0
+  let lift = 0
+  let beats = 0
+  let previous = 0
+  let rising = false
+  for (let i = 0; i <= SAMPLES; i++) {
+    const pose = REACTIONS.smartwatch.pose(i / SAMPLES)
+    swing = Math.max(swing, Math.abs(pose.swing))
+    lift = Math.max(lift, pose.lift)
+    if (pose.screen < previous && rising) beats += 1
+    rising = pose.screen > previous
+    previous = pose.screen
+  }
+  assert.ok(swing >= 0.75, `giro de ${swing} rad`)
+  assert.equal(lift, 1)
+  assert.ok(beats >= 4, `${beats} máximos de brillo`)
+})
