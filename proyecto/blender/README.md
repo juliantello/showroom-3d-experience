@@ -28,6 +28,7 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
 | `stock.py` | Contenido de cada vitrina (M4): distribución validada (sin choques, dentro del interior), unión por material (*static batching*), AO en un segundo canal UV → `public/models/stock-<tema>.glb` |
 | `avatar.py` | Avatar humano del modo recorrido (H6): personaje de MPFB2, malla con piel, animaciones `Idle` y `Walk` hechas por script → `public/models/avatar.glb` (requiere MPFB2, ver abajo) |
 | `door.py`, `sign.py`, `tv.py` | Entrada y ambientación (H7): puerta corrediza automática con vinilo, letrero de letras corpóreas y TV de pared (`npm run model:entrance`) |
+| `building.py` | Edificio (M5): paredes con zócalo y revestimiento exterior, fachada de vidrio (muro cortina) a cada lado de la puerta, techo con paneles LED, marquesina y piso de porcelanato horneado en una textura que se repite (`npm run model:building`) |
 | `fonts/` | Inter estática (SemiBold y Medium) para el texto 3D, con su licencia `OFL.txt` (SIL Open Font License 1.1) |
 | `run.mjs` | Lanza Blender con uno o varios scripts |
 | `out/<producto>.blend` | Archivo fuente generado (incluye el estudio de render) |

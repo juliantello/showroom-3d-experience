@@ -12,10 +12,11 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test tests/",
-    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py catalog.py stock.py avatar.py door.py sign.py tv.py",
+    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py catalog.py stock.py avatar.py door.py sign.py tv.py building.py",
     "model:laptop": "node blender/run.mjs laptop.py",
     "model:avatar": "node blender/run.mjs avatar.py",
     "model:entrance": "node blender/run.mjs door.py sign.py tv.py",
+    "model:building": "node blender/run.mjs building.py",
     "model:thumbnails": "node blender/run.mjs thumbnails.py"
   },
   "dependencies": {

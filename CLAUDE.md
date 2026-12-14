@@ -51,6 +51,9 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | Hecho (commit `005a716`); medido en Chrome headless |
 | S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | **Implementado, sin commit**; probado con Rapier 0.19 y en Chrome headless |
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | **Implementado, sin commit**; verificado en Chrome headless |
+| M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | **Paso 1 hecho, sin commit**; falta la revisión de los renders por el usuario |
+| M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Pendiente |
+| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | Pendiente (después del M6) |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -208,8 +211,23 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
     `ShaderLib.standard`). En Chrome: compila sin errores, 6 aros con shader, solo el halo del producto al alcance,
     ámbar al seleccionar, 8 vidrios con `glass-fresnel-v1`; 26 → 28–29 programas.
   `npm test` 224/224, lint y build OK.
+- Revisión 2026-12-13 frente a los temas del curso: faltaban matcaps, helpers, HTML 3D y multimedia 3D (van en el S4c);
+  pintura 3D en Blender se deja para después (decisión del usuario); de shaders basta GLSL (TSL/WebGPU solo evaluado en
+  `docs/SHADERS.md`). Todo lo que se ve en la escena debe ser un modelo de Blender (paredes, mostrador, etc.): M5 y M6.
+- M5 paso 1 (2026-12-13): `blender/building.py` → `public/models/building.glb` (354 KB, 6 004 triángulos). Nodos `Shell`
+  (paredes con pintura interior y revestimiento exterior con juntas, zócalos, losa con cielo raso oscuro, pretil con remate),
+  `Facade` (muro cortina de 4 paños por tramo, travesaño a 2,85 m al ras del cabezal de la puerta, marco = ENTRANCE_FRAME,
+  umbral, marquesina con tirantes), `FacadeGlass` (material `Glass`, la web pondrá su vidrio con Fresnel), `Floor`
+  (porcelanato 60 × 60 horneado en un parche de 2 × 2 baldosas con color, rugosidad y normales; UV = metros / 1,2, textura
+  que se repite; `obj["tiled"]` lo exime de `check_uv_range`) y `Lights` (`LightPanel`, `LedStrip`, `LightHousing`: paneles
+  redondos sobre cada exhibidor, focos, lineal sobre el mostrador, panel de la marquesina, franja LED del fondo).
+  AO horneada en un atlas de 2048 compartido por Shell y Facade. Renders `blender/renders/building_*.png` (importan
+  door/sign/tv/vitrinas/contenido como contexto, con la vitrina gaming ya en el fondo en x = 4,3). Los colliders no cambian
+  (las pruebas comprueban que el modelo coincide con WALLS, ENTRANCE_FRAME, CANOPY y PRODUCTS). `npm run model:building`.
+  `npm test` 233/233, lint OK. Modelos 6,9 MB de 8 MB.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: commit de S4a + S4b por el usuario en `sprint-4`.
+- Siguiente paso: revisión de los renders del M5 por el usuario; luego M5 paso 2 (integración web: Room/Exterior con
+  building.glb y las cajas actuales como respaldo, vitrina gaming al fondo, quitar la TV frontal).
   Sigue pendiente la prueba manual de M2–M4, H4–H11 y S4 en el navegador. Detalle anotado: la reacción del reloj es sutil.
 
 ## Comandos

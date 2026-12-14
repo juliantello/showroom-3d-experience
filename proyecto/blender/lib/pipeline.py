@@ -856,10 +856,16 @@ def to_baked_material(mat, ao_image=None, roughness_image=None, normal_image=Non
 # ---------------------------------------------------------------------------
 
 def check_uv_range(objects, tolerance=1e-4):
-    """Todas las UV dentro de 0..1: el atlas no debe repetir la textura (falla si no)."""
+    """
+    Todas las UV dentro de 0..1: el atlas no debe repetir la textura (falla si no).
+    Excepciones: objetos sin UV (luces emisivas de color plano) y los marcados
+    obj['tiled'] = True, cuya textura se repite a propósito (el piso de baldosas, M5).
+    """
     import numpy as np
     for obj in objects:
         layer = obj.data.uv_layers.active
+        if layer is None or obj.get('tiled'):
+            continue
         uv = np.empty(len(obj.data.loops) * 2, dtype=np.float32)
         layer.data.foreach_get('uv', uv)
         if uv.size and (uv.min() < -tolerance or uv.max() > 1 + tolerance):

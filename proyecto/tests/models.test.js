@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
-import { AVATAR_MODEL } from '../src/config/sceneConfig.js'
-import { DOOR, DOOR_HEADER } from '../src/data/buildingLayout.js'
+import { AVATAR_MODEL, ENTRANCE, ROOM } from '../src/config/sceneConfig.js'
+import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, WALLS } from '../src/data/buildingLayout.js'
 import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
 
 /**
@@ -43,6 +43,12 @@ const FURNITURE = {
   },
   sign: { nodes: ['Sign'], screens: [] },
   tv: { nodes: ['TV', 'Screen'], screens: ['Screen'] },
+  // M5: edificio. El piso (textura que se repite) y las luces (emisivas) no llevan oclusión.
+  building: {
+    nodes: ['Shell', 'Facade', 'FacadeGlass', 'Floor', 'Lights'],
+    screens: [],
+    replaced: ['Glass', 'Porcelain', 'LightPanel', 'LedStrip', 'LightHousing'],
+  },
 }
 
 /**
@@ -366,4 +372,93 @@ test('TV: imagen de 2,4 × 1,35 m (AD_SCREEN_SIZE) con origen en su borde inferi
   assert.ok(near(screen.min[1], 0), `borde inferior en ${screen.min[1]}`)
   const body = boxOf(models.tv, 'TV')
   assert.ok(near(body.min[2], 0) && body.max[2] < 0.1, `fondo ${body.min[2]}..${body.max[2]}`)
+})
+
+// --- M5: edificio (blender/building.py) ---
+const building = models.building
+const buildingScript = readFileSync(new URL('../blender/building.py', import.meta.url), 'utf8')
+const pyNumbers = (pattern) => buildingScript.match(pattern)?.[1].split(',').map(Number)
+
+test('edificio: building.py usa las medidas de ROOM y ENTRANCE', () => {
+  assert.deepEqual(pyNumbers(/ROOM_W, ROOM_D, ROOM_H, WALL_T = ([\d., ]+)/), [
+    ROOM.width,
+    ROOM.depth,
+    ROOM.height,
+    ROOM.wallThickness,
+  ])
+  assert.deepEqual(pyNumbers(/ENTRANCE_W, ENTRANCE_H = ([\d., ]+)/), [ENTRANCE.width, ENTRANCE.height])
+})
+
+test('edificio: hay un panel de luz del techo sobre cada exhibidor', () => {
+  const spots = [...buildingScript.match(/PRODUCT_SPOTS = \[(.*)\]/)[1].matchAll(/\(([-\d.]+), ([-\d.]+)\)/g)]
+  const blender = spots.map(([, x, y]) => [Number(x), Number(y)])
+  // Ejes de Blender: y = -z de la web.
+  for (const { id, position } of PRODUCTS) {
+    assert.ok(blender.some(([x, y]) => near(x, position[0]) && near(-y, position[2])), `sin panel sobre ${id}`)
+  }
+})
+
+test('edificio: la envolvente ocupa la huella de las paredes (WALLS) y el piso cubre la sala', () => {
+  const shell = boxOf(building, 'Shell')
+  const halfX = ROOM.width / 2 + ROOM.wallThickness / 2
+  const halfZ = ROOM.depth / 2 + ROOM.wallThickness / 2
+  // Zócalo exterior, juntas y remate del pretil sobresalen como mucho 2 cm.
+  assert.ok(shell.min[0] <= -halfX && shell.min[0] >= -halfX - 0.021, `x ${shell.min[0]}`)
+  assert.ok(shell.max[0] >= halfX && shell.max[0] <= halfX + 0.021, `x ${shell.max[0]}`)
+  assert.ok(shell.min[2] <= -halfZ && shell.max[2] >= halfZ && shell.max[2] <= halfZ + 0.021, 'z')
+  assert.ok(near(shell.min[1], 0) && shell.max[1] > ROOM.height, `alto ${shell.min[1]}..${shell.max[1]}`)
+  for (const wall of WALLS) {
+    const [x, , z] = wall.position
+    const [sx, , sz] = wall.size
+    assert.ok(x - sx / 2 >= shell.min[0] - 0.001 && x + sx / 2 <= shell.max[0] + 0.001, `${wall.id} fuera en x`)
+    assert.ok(z - sz / 2 >= shell.min[2] - 0.001 && z + sz / 2 <= shell.max[2] + 0.001, `${wall.id} fuera en z`)
+  }
+  const floor = boxOf(building, 'Floor')
+  const inX = ROOM.width / 2 - ROOM.wallThickness / 2
+  const inZ = ROOM.depth / 2 - ROOM.wallThickness / 2
+  assert.ok(near(floor.min[0], -inX) && near(floor.max[0], inX), `piso x ${floor.min[0]}..${floor.max[0]}`)
+  assert.ok(near(floor.min[2], -inZ) && near(floor.max[2], inZ), `piso z ${floor.min[2]}..${floor.max[2]}`)
+  assert.ok(near(floor.min[1], 0) && near(floor.max[1], 0), 'piso a nivel 0')
+})
+
+test('edificio: el vidrio de la fachada queda dentro de los colliders de la pared frontal', () => {
+  const glass = boxOf(building, 'FacadeGlass')
+  const [left, right] = ['wall-front-left', 'wall-front-right'].map((id) => WALLS.find((wall) => wall.id === id))
+  for (const wall of [left, right]) {
+    const [x, y, z] = wall.position
+    const [sx, sy, sz] = wall.size
+    // La caja del vidrio (ambos tramos) va de un tramo al otro; se comprueba z y alto en cada uno.
+    assert.ok(glass.min[2] >= z - sz / 2 && glass.max[2] <= z + sz / 2, `vidrio en z ${glass.min[2]}..${glass.max[2]}`)
+    assert.ok(glass.min[1] >= y - sy / 2 && glass.max[1] <= y + sy / 2, 'alto del vidrio')
+    assert.ok(Math.abs(x) + sx / 2 >= Math.max(-glass.min[0], glass.max[0]), 'ancho del vidrio')
+  }
+  // Nada de vidrio en el hueco de la puerta: empieza fuera de las jambas.
+  const frameOuter = Math.max(...ENTRANCE_FRAME.map((part) => part.position[0] + part.size[0] / 2))
+  assert.ok(glass.max[0] > frameOuter && glass.min[0] < -frameOuter, 'vidrio a ambos lados')
+  assert.ok(glass.max[2] <= DOOR.position[2] + ROOM.wallThickness, 'el vidrio está en el plano de la pared')
+})
+
+test('edificio: la marquesina y el marco coinciden con CANOPY y ENTRANCE_FRAME', () => {
+  const facade = boxOf(building, 'Facade')
+  const [, cy, cz] = CANOPY.position
+  const [cw, ch, cd] = CANOPY.size
+  assert.ok(near(facade.max[2], cz + cd / 2, 0.01), `vuelo de la marquesina ${facade.max[2]}`)
+  assert.ok(facade.max[1] >= cy + ch / 2 && Math.max(-facade.min[0], facade.max[0]) >= cw / 2, 'marquesina')
+  const lights = boxOf(building, 'Lights')
+  assert.ok(lights.max[1] <= ROOM.height + 0.001, 'las luces cuelgan del techo')
+  assert.ok(near(lights.max[2], cz + cd / 2 - 0.15, 0.01), 'panel de luz bajo la marquesina')
+})
+
+test('edificio: el porcelanato es una textura que se repite (color, rugosidad y normales)', () => {
+  const floorMesh = building.meshes[building.nodes.find((node) => node.name === 'Floor').mesh]
+  const material = building.materials[floorMesh.primitives[0].material]
+  assert.equal(material.name, 'Porcelain')
+  const pbr = material.pbrMetallicRoughness
+  for (const texture of [pbr.baseColorTexture, pbr.metallicRoughnessTexture, material.normalTexture]) {
+    assert.ok(texture, 'falta una textura del piso')
+    const sampler = building.samplers?.[building.textures[texture.index].sampler] ?? {}
+    // 33071 = CLAMP_TO_EDGE: con él la textura no se repetiría.
+    assert.notEqual(sampler.wrapS, 33071)
+    assert.notEqual(sampler.wrapT, 33071)
+  }
 })
