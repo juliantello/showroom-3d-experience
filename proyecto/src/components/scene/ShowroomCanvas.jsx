@@ -20,6 +20,8 @@ import { initialDpr } from '../../utils/renderQuality.js'
  * - selectionToken: cuenta las selecciones; dispara la respuesta animada (H9).
  * - inspectedId: producto en inspección (H10) o null.
  * - nearbyId: producto al alcance del avatar (resalta su exhibidor, Sprint 4).
+ * - soundEnabled: «Sonido» de Configuración (audio 3D de la TV, S4c).
+ * - matcapId: producto inspeccionado con la vista «Ver forma» (S4c) o null.
  */
 export default function ShowroomCanvas({
   selectedId,
@@ -35,6 +37,8 @@ export default function ShowroomCanvas({
   selectionToken,
   inspectedId,
   nearbyId,
+  soundEnabled,
+  matcapId,
 }) {
   return (
     <Canvas
@@ -59,6 +63,8 @@ export default function ShowroomCanvas({
           selectionToken={selectionToken}
           inspectedId={inspectedId}
           nearbyId={nearbyId}
+          soundEnabled={soundEnabled}
+          matcapId={matcapId}
         />
       </Suspense>
     </Canvas>

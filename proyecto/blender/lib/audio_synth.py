@@ -20,11 +20,13 @@ import numpy as np
 
 SAMPLE_RATE = 48000
 
-# Acorde de La menor con novena (Hz). quantize() los ajusta a múltiplos de 1/duración.
-PAD_CHORD = (110.0, 164.81, 220.0, 261.63, 329.63, 493.88)
+# Acorde de La mayor con novena (Hz), la misma tonalidad que el ambiente de la web
+# (utils/showroomAudio.js: La, Mi, La, Do#): cerca de la TV suenan juntos sin chocar.
+# quantize() los ajusta a múltiplos de 1/duración.
+PAD_CHORD = (110.0, 164.81, 220.0, 277.18, 329.63, 493.88)
 PAD_WEIGHTS = (0.9, 0.55, 0.6, 0.35, 0.3, 0.12)
-# Escala pentatónica de La menor para las campanas (una nota por tramo).
-BELL_NOTES = (880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0)
+# Escala pentatónica de La mayor para las campanas (una nota por tramo).
+BELL_NOTES = (880.0, 987.77, 1108.73, 1318.51, 1479.98, 1760.0)
 BELL_PARTIALS = ((1.0, 1.0), (2.76, 0.42), (5.40, 0.18), (8.93, 0.07))
 
 

@@ -7,8 +7,17 @@ import './ProductPanel.css'
  * porque R3F escucha eventos solo en el contenedor del Canvas.
  * closeHint (opcional): recordatorio de las teclas para cerrar (H8).
  * inspecting / onToggleInspection (opcional): botón «Inspeccionar» (H10, HU27).
+ * matcap / onToggleMatcap (opcional): botón «Ver forma» durante la inspección (S4c).
  */
-export default function ProductPanel({ product, onClose, closeHint, inspecting = false, onToggleInspection }) {
+export default function ProductPanel({
+  product,
+  onClose,
+  closeHint,
+  inspecting = false,
+  onToggleInspection,
+  matcap = false,
+  onToggleMatcap,
+}) {
   if (!product) return null
 
   return (
@@ -58,6 +67,18 @@ export default function ProductPanel({ product, onClose, closeHint, inspecting =
         >
           {inspecting ? 'Volver al recorrido' : 'Inspeccionar'}
           <kbd className="product-panel__inspect-key">I</kbd>
+        </button>
+      )}
+
+      {inspecting && onToggleMatcap && (
+        <button
+          type="button"
+          className="btn btn--ghost product-panel__inspect"
+          onClick={onToggleMatcap}
+          aria-pressed={matcap}
+        >
+          {matcap ? 'Ver materiales' : 'Ver forma'}
+          <kbd className="product-panel__inspect-key">M</kbd>
         </button>
       )}
 

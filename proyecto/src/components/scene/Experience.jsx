@@ -11,7 +11,7 @@ import ProductProximity from '../avatar/ProductProximity.jsx'
 import InspectionCamera from '../camera/InspectionCamera.jsx'
 import { findProductById, PRODUCTS } from '../../data/products.js'
 import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
-import { PERF_DEBUG, PHYSICS_DEBUG } from '../../config/debug.js'
+import { HELPERS_DEBUG, PERF_DEBUG, PHYSICS_DEBUG } from '../../config/debug.js'
 import { createDoorState } from '../../utils/automaticDoor.js'
 import { loadAvatarController, loadDoorColliders, loadPhysicsLayer } from '../../loaders.js'
 import { preloadAvatar } from './preloads.js'
@@ -22,6 +22,8 @@ const AvatarController = lazy(loadAvatarController)
 const DoorColliders = lazy(loadDoorColliders)
 // Panel de rendimiento (?perf, H11): fuera del paquete normal.
 const PerfOverlay = lazy(() => import('../debug/PerfOverlay.jsx'))
+// Ayudantes de Three.js (?helpers, S4c): también fuera del paquete normal.
+const SceneHelpers = lazy(() => import('../debug/SceneHelpers.jsx'))
 
 // El GLB del avatar empieza a bajar con la escena, en paralelo con Rapier (H11).
 preloadAvatar()
@@ -58,6 +60,10 @@ preloadAvatar()
  *
  * Shaders (Sprint 4): nearbyId (producto al alcance) enciende el aro y el halo
  * de su exhibidor (Pedestal.jsx).
+ *
+ * S4c: soundEnabled llega a la TV con el video promocional (sonido 3D); onSelect
+ * y selectedId, al quiosco HTML del mostrador; matcapId es el producto que se
+ * dibuja con el matcap «Ver forma» durante la inspección. ?helpers monta SceneHelpers.
  */
 export default function Experience({
   selectedId,
@@ -72,6 +78,8 @@ export default function Experience({
   selectionToken = 0,
   inspectedId = null,
   nearbyId = null,
+  soundEnabled = false,
+  matcapId = null,
 }) {
   const isAvatarMode = mode === EXPERIENCE_MODES.avatar
   const physicsEnabled = isAvatarMode || PHYSICS_DEBUG
@@ -94,6 +102,11 @@ export default function Experience({
       {PERF_DEBUG && (
         <Suspense fallback={null}>
           <PerfOverlay />
+        </Suspense>
+      )}
+      {HELPERS_DEBUG && (
+        <Suspense fallback={null}>
+          <SceneHelpers />
         </Suspense>
       )}
       {mode === EXPERIENCE_MODES.free && (
@@ -127,7 +140,7 @@ export default function Experience({
           </PhysicsLayer>
         </Suspense>
       )}
-      <StoreDecor />
+      <StoreDecor selectedId={selectedId} onSelect={onSelect} soundEnabled={soundEnabled} />
       {PRODUCTS.map((product, index) => (
         <ProductDisplay
           key={product.id}
@@ -138,6 +151,7 @@ export default function Experience({
           spinOnSelect={!isAvatarMode && !inspectedId}
           reactionToken={isAvatarMode && product.id === selectedId ? selectionToken : 0}
           isNearby={isAvatarMode && product.id === nearbyId}
+          matcap={product.id === matcapId}
         />
       ))}
     </>

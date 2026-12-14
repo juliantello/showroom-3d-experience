@@ -115,7 +115,7 @@ export default function SettingsDialog({ open, settings, onChange, onRestart, on
               checked={settings.sound}
               onChange={(event) => onChange({ sound: event.target.checked })}
             />
-            <span>Música ambiental y aviso al seleccionar</span>
+            <span>Música ambiental, aviso al seleccionar y sonido de la TV</span>
           </label>
         </fieldset>
 

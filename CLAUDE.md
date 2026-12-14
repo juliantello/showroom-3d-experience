@@ -53,7 +53,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | Hecho (commit `6c00000`); verificado en Chrome headless |
 | M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `31c1df3` y `b0e7a13`); verificado en Chrome headless |
 | M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Hecho: paso 1 (commit `8660e9e`), paso 2 **sin commit**; verificado en Chrome headless |
-| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers`. Plan aprobado el 2026-12-14 con las recomendaciones: video con sonido en la TV de audífonos (la del portátil conserva su anuncio), quiosco = catálogo que abre el panel, opción «Sonido» en Configuración. Dos pasos: 1) video, audio y matcap en Blender, 2) integración web | Paso 1 hecho **sin commit** (2026-12-14), esperando revisión de los renders; paso 2 pendiente |
+| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers`. Plan aprobado el 2026-12-14 con las recomendaciones: video con sonido en la TV de audífonos (la del portátil conserva su anuncio), quiosco = catálogo que abre el panel, opción «Sonido» en Configuración. Dos pasos: 1) video, audio y matcap en Blender, 2) integración web | Hecho: paso 1 (commit `dba5b1e`), paso 2 **sin commit** (2026-12-14); verificado en Chrome headless 15/15 |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -269,7 +269,7 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   triángulos (dentro: 176 y 200 k). No verificado en navegador: Vista libre y los respaldos.
 - M6 paso 2 con commit `186840c`; `sprint-4` subida a `origin/sprint-4` (comprobado el 2026-12-14). En este equipo el Node
   por defecto es 18.20 (sí tiene `node --test`).
-- S4c paso 1 (2026-12-14, sin commit): `blender/promo_video.py` → `public/media/promo.webm` (VP9 900 kbps + Opus, 1,41 MB),
+- S4c paso 1 (2026-12-14, commit `dba5b1e`): `blender/promo_video.py` → `public/media/promo.webm` (VP9 900 kbps + Opus, 1,41 MB),
   `promo.mp4` (H.264 + AAC, 1,47 MB, para Safari) y `promo-poster.webp` (14 KB). 12 s en bucle, 960 × 540 a 30 fps: los 6
   productos importados de sus GLB giran sobre un pedestal (2 s cada uno, empieza por los audífonos) con nombre, eslogan y luces
   de su color; fundidos a negro hechos en el VSE; audio sintetizado en `blender/lib/audio_synth.py` (pad periódico en 12 s +
@@ -283,7 +283,45 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   dos videos en Blender: fundidos en los cortes (brillo 0,03 frente a 0,27 a mitad de tramo), bucle sin salto, audio de 12 s
   en ambos. `npm test` 263/263, lint OK.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: revisión de los renders del S4c paso 1 por el usuario y, con su aprobación, el paso 2 (integración web).
+- S4c paso 2, integración web (2026-12-14, paso 1 aprobado por el usuario; sin commit):
+  - Video y audio 3D: `store/PromoTv.jsx` en la TV `PROMO_VIDEO.screenId` = `ad-headphones` (la del portátil conserva su
+    anuncio). `<video>` creado una vez (sin añadir al DOM), fuente elegida con `pickVideoSource` (WebM; MP4 si no hay VP9),
+    póster hasta el evento `playing` y luego `VideoTexture` (flipY false, sRGB) en un `MeshBasicMaterial` sin mapeo de tonos
+    que sustituye al material `Screen` de tv.glb (`GlbProduct materials`). Se pausa con la pestaña oculta.
+    `THREE.PositionalAudio` en el centro de la TV (grupo `SonidoTV`) alimentado por el propio video (`setNodeSource` con un
+    `MediaElementAudioSourceNode` guardado en un WeakMap: solo se puede crear uno por elemento y StrictMode repite efectos);
+    `AudioListener` en la cámara; modelo inverso, refDistance 1,8 m. OJO: el silencio del video lo controla
+    `useVideoSound` en `PromoTv` DESPUÉS de `usePromoVideo` (los efectos de los hijos corren antes que los del padre: en
+    `PromoAudio` el efecto del video lo volvía a silenciar; lo detectó la prueba en Chrome).
+  - «Sonido» ya existía en Configuración (HU14, ambiente en La mayor): se reutiliza para la TV y pasa a estar ACTIVADO por
+    defecto (decisión del usuario; el clic en «Entrar» ya es el gesto que piden los navegadores). El audio del video se
+    regeneró en La mayor (`audio_synth.py`) para no chocar con el ambiente (`--reuse-frames`, 1,41 / 1,47 MB).
+  - Quiosco HTML 3D: `store/CounterKiosk.jsx` + `.css`. `Counter.jsx` toma `Screen`, `Monitor` y `Counter` con `onLoad`; el
+    quiosco se monta con `createPortal` DENTRO del nodo `Screen` (sigue al monitor) y su marco sale de la geometría con
+    `screenFrame` (`utils/media.js`: centro, normal, right/up, ancho y alto; base directa para `makeBasis`). drei
+    `<Html transform>` con `distanceFactor = 400 · ancho / KIOSK.cssWidth` (drei escala 1 px a distanceFactor / 400),
+    `occlude` por rayos SOLO contra monitor y mostrador (no `blending`: drei desactiva entonces los eventos del puntero),
+    `zIndexRange [15, 10]` (bajo la interfaz), montado solo a menos de `KIOSK.maxDistance` = 7 m. Catálogo de los 6
+    productos: tocar uno = seleccionarlo (abre el panel). Los eventos del HTML se detienen: si no, burbujean al contenedor
+    donde escucha R3F y `onPointerMissed` cerraría el panel. `StoreDecor` recibe `selectedId`, `onSelect` y `soundEnabled`.
+  - Matcap: `utils/matcapSwap.js` (`applyMatcap(root, material)` → restaurar; solo mallas; `matcapToggle`), `MatcapView` en
+    `ProductDisplay` (prop `matcap`; `useTexture` precargado; `MeshMatcapMaterial` de doble cara sobre el producto, no el
+    exhibidor). Tecla M (`ACTION_KEYS.KeyM = 'matcap'`) y botón «Ver forma / Ver materiales» en `ProductPanel` solo durante la
+    inspección; se apaga al salir de ella (I, Esc, cerrar, cambiar de modo, reiniciar). Ayuda en `ControlsHelp`.
+  - `?helpers` (`HELPERS_DEBUG`): `components/debug/SceneHelpers.jsx` (lazy, fragmento propio de 2,6 KB): AxesHelper, GridHelper
+    60 m, contornos de `STATIC_COLLIDERS` (celeste; límites de la plaza en naranja; sin el suelo), círculos de alcance de la E
+    (verde), caja del sensor de la puerta (amarillo), `DirectionalLightHelper` y `CameraHelper` de la cámara de sombras.
+    Formas puras en `utils/sceneHelpers.js`.
+  - Pruebas: `tests/media.test.js` (+5: configuración, `pickVideoSource`, `kioskDistanceFactor`, `screenFrame` con un panel
+    inclinado, nodo Screen de counter.glb), `tests/matcap.test.js` (5), `tests/sceneHelpers.test.js` (3). `npm test` 276/276,
+    lint y build OK.
+  - Chrome headless (CDP, `vite preview`, gesto real en «Entrar»), 15/15: video WebM avanzando en la TV, sin silenciar por
+    defecto, PositionalAudio con contexto `running`; `?helpers` con ayudantes de luz y cámara; quiosco no montado de lejos y
+    montado al acercarse (Vista libre), con los 6 productos; tocarlo abre el panel y no lo cierra; M sin inspeccionar no hace
+    nada; M y el botón ponen el matcap (7 mallas) y lo quitan; Esc sale y restaura; sin «Sonido» el video sigue silenciado;
+    sin errores de consola (solo dos avisos de librerías: `THREE.Clock` obsoleto en R3F y los parámetros de inicio de Rapier).
+  - No verificado: el sonido real por altavoces (headless no tiene salida de audio), Safari (MP4) y los respaldos.
+- Siguiente paso: pruebas manuales en navegador y H12 (ver «Para continuar en otro equipo»).
 
 ## Para continuar en otro equipo (traspaso, 2026-12-13)
 
@@ -303,9 +341,9 @@ git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fe
 git checkout sprint-4
 cd proyecto
 npm ci
-npm test        # debe dar 257/257 (requiere Node 20: node --test no existe en Node 16)
+npm test        # debe dar 276/276 (requiere Node 18+: node --test no existe en Node 16)
 npm run lint && npm run build
-npm run dev     # http://localhost:5173  (?perf, ?fisica)
+npm run dev     # http://localhost:5173  (?perf, ?fisica, ?helpers)
 ```
 
 - Los GLB, los `.blend` (`blender/out/`) y los renders van en el repositorio: para seguir con la web NO hace falta Blender.
@@ -315,20 +353,9 @@ npm run dev     # http://localhost:5173  (?perf, ?fisica)
 
 **3. Pendiente, en orden:**
 
-1. **S4c** (hito nuevo: regla 2, primero objetivo, archivos, decisiones, riesgos y pruebas, y esperar aprobación).
-   Alcance ya acordado con el usuario:
-   - Quiosco HTML 3D: drei `<Html transform occlude>` sobre el nodo `Screen` (hijo de `Monitor`) de `counter.glb`:
-     pantalla de 0,44 × 0,275 m (16:10), inclinada 12° hacia atrás, mirando a los clientes (+Z) y girada −0,3 rad hacia el
-     centro; el monitor está en x = 0,95 del mostrador (COUNTER en z = −4,9). Hoy muestra `createCounterScreenTexture`
-     (bienvenida provisional): el quiosco la sustituye y debe seguir el nodo (posición tomada del GLB, no a mano).
-   - Multimedia 3D: video renderizado en Blender (WebM) como `VideoTexture` en una pantalla (p. ej. las TV de
-     `AdScreen`, material `Screen` de `tv.glb`) + `PositionalAudio` (el audio solo arranca tras un gesto del usuario).
-     Los videos y audios no cuentan en el presupuesto de modelos, pero hay que vigilar su peso.
-   - Matcap «Ver forma» con la tecla M durante la inspección (H10: `InspectionCamera.jsx`, `ACTION_KEYS`,
-     `ControlsHelp`, botón en `ProductPanel`); al salir se restauran los materiales.
-   - Vista `?helpers` (como `?perf` y `?fisica` en `config/debug.js`): ejes, cuadrícula, cajas de los colliders o de
-     las zonas, ayudantes de luces y cámara de sombras.
-2. **Pruebas manuales en navegador** (las hace el usuario; anotar resultados aquí): M2–M4, H4–H11, S4a/S4b, M5 y M6.
+1. ~~S4c~~: hecho el 2026-12-14 (ver «Estado actual»).
+2. **Pruebas manuales en navegador** (las hace el usuario; anotar resultados aquí): M2–M4, H4–H11, S4a/S4b, M5, M6 y S4c
+   (en el S4c, sobre todo: oír el sonido 3D de la TV al acercarse y alejarse, leer y tocar el quiosco de cerca, Safari).
    No verificado ni en Chrome headless: la Vista libre y los respaldos procedurales del M5 y del M6.
    Medir fps reales con `npm run build && npm run preview` y `?perf` en un equipo con GPU (headless dibuja por software;
    desde la plaza hoy son 373 draw calls y 398 k triángulos).

@@ -13,3 +13,10 @@ export const PHYSICS_DEBUG = params.has('fisica')
  *   de la GPU (H11). También publica los datos en `window.__showroomPerf`.
  */
 export const PERF_DEBUG = params.has('perf')
+
+/**
+ * - ?helpers: ayudantes de Three.js (S4c): ejes, cuadrícula, cajas de los colliders,
+ *   límites de la plaza, alcance de la E, sensor de la puerta, luz principal y la
+ *   cámara de su mapa de sombras. Se combina con los demás: ?helpers&perf.
+ */
+export const HELPERS_DEBUG = params.has('helpers')

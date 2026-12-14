@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { COUNTER_MODEL } from '../../../config/sceneConfig.js'
@@ -5,6 +6,7 @@ import { COUNTER } from '../../../data/storeLayout.js'
 import { modelUrl } from '../../../utils/assets.js'
 import { createCounterScreenTexture, createPaymentScreenTexture } from '../../../utils/proceduralTextures.js'
 import GlbProduct from '../../products/GlbProduct.jsx'
+import CounterKiosk from './CounterKiosk.jsx'
 import ProceduralCounter from './ProceduralCounter.jsx'
 
 /**
@@ -14,8 +16,9 @@ import ProceduralCounter from './ProceduralCounter.jsx'
  * collider (COUNTER), así que la física no cambia.
  *
  * Pantallas (texturas procedurales de la web):
- * - Screen: bienvenida del monitor, que mira a los clientes. Provisional: en el
- *   S4c el quiosco HTML 3D se colocará sobre ella.
+ * - Screen: bienvenida del monitor, que mira a los clientes. Desde el S4c, al
+ *   acercarse, el quiosco HTML 3D (CounterKiosk) se monta encima con el catálogo;
+ *   de lejos, o si el GLB no carga, se ve la bienvenida.
  * - TerminalScreen: «Acerque su tarjeta».
  * LedStrip: emisivo sin mapeo de tonos, como el resto de franjas LED.
  * Respaldo: el mostrador de primitivas de los Sprint 1-3 (ProceduralCounter).
@@ -36,10 +39,28 @@ const MATERIALS = {
     }),
 }
 
-export default function Counter() {
+export default function Counter({ selectedId = null, onSelect }) {
+  // Nodos del GLB que necesita el quiosco (solo existen si el GLB cargó, no con el respaldo).
+  const [kiosk, setKiosk] = useState(null)
+  const handleLoad = useCallback((model) => {
+    const screen = model.getObjectByName('Screen')
+    if (!screen?.isMesh) return
+    const occluders = ['Monitor', 'Counter'].map((name) => model.getObjectByName(name)).filter(Boolean)
+    setKiosk({ screen, occluders })
+  }, [])
+
   return (
     <group name="Mostrador" position={COUNTER.position} rotation-y={COUNTER.rotationY}>
-      <GlbProduct name={COUNTER_MODEL.name} screens={SCREENS} materials={MATERIALS} fallback={<ProceduralCounter />} />
+      <GlbProduct
+        name={COUNTER_MODEL.name}
+        screens={SCREENS}
+        materials={MATERIALS}
+        fallback={<ProceduralCounter />}
+        onLoad={handleLoad}
+      />
+      {kiosk && onSelect && (
+        <CounterKiosk screen={kiosk.screen} occluders={kiosk.occluders} selectedId={selectedId} onSelect={onSelect} />
+      )}
     </group>
   )
 }

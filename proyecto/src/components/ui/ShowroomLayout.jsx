@@ -6,6 +6,7 @@ import { useShowroomSound } from '../../hooks/useShowroomSound.js'
 import { useActionKeys } from '../../hooks/useActionKeys.js'
 import { interactAction } from '../../utils/productProximity.js'
 import { cancelAction, inspectAction } from '../../utils/inspectionCamera.js'
+import { matcapToggle } from '../../utils/matcapSwap.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
 import ControlsHelp from './ControlsHelp.jsx'
 import InteractionPrompt from './InteractionPrompt.jsx'
@@ -16,7 +17,9 @@ import './ShowroomLayout.css'
 const DEFAULT_SETTINGS = {
   lighting: DEFAULT_LIGHTING,
   viewpoint: DEFAULT_VIEWPOINT,
-  sound: false, // los navegadores no permiten audio sin un gesto del usuario
+  // S4c: activado por defecto. Los navegadores exigen un gesto del usuario antes de
+  // reproducir audio: el clic en «Entrar» de la bienvenida ya lo es.
+  sound: true,
   mode: DEFAULT_MODE, // modo de recorrido (ver sceneConfig.EXPERIENCE_MODES)
 }
 
@@ -37,6 +40,8 @@ export default function ShowroomLayout({ onExit }) {
   const [selectionToken, setSelectionToken] = useState(0)
   // Inspección del producto seleccionado (H10): solo tiene efecto con el panel abierto.
   const [inspectRequested, setInspectRequested] = useState(false)
+  // Vista «Ver forma» (matcap, S4c): solo durante la inspección; se apaga al salir de ella.
+  const [matcapRequested, setMatcapRequested] = useState(false)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Se incrementa en cada reinicio para que la cámara vuelva a la entrada
@@ -54,22 +59,31 @@ export default function ShowroomLayout({ onExit }) {
   // así las teclas no mueven al personaje mientras se lee la información.
   const movementLocked = avatarMode && selectedId !== null
   const inspecting = inspectRequested && selectedId !== null
+  const matcapActive = inspecting && matcapRequested
 
   const clearSelection = useCallback(() => {
     setSelectedId(null)
     setInspectRequested(false)
+    setMatcapRequested(false)
   }, [])
 
   // Tecla I o botón del panel: empieza o termina la inspección.
   const toggleInspection = () => {
     const action = inspectAction(inspecting, selectedId)
     if (action) setInspectRequested(action === 'start')
+    if (action === 'stop') setMatcapRequested(false)
   }
+
+  // Tecla M o botón del panel: «Ver forma» durante la inspección.
+  const toggleMatcap = () => setMatcapRequested(matcapToggle(inspecting, matcapActive))
 
   // Esc: primero vuelve de la inspección; si no se inspecciona, cierra el panel.
   const cancel = () => {
     const action = cancelAction(inspecting, selectedId)
-    if (action === 'stop-inspection') setInspectRequested(false)
+    if (action === 'stop-inspection') {
+      setInspectRequested(false)
+      setMatcapRequested(false)
+    }
     else if (action === 'close-panel') clearSelection()
   }
 
@@ -90,17 +104,21 @@ export default function ShowroomLayout({ onExit }) {
     if (action === 'open') selectProduct(nearbyId)
     else if (action === 'close') clearSelection()
   }
-  useActionKeys({ interact, inspect: toggleInspection, cancel }, controlsEnabled)
+  useActionKeys({ interact, inspect: toggleInspection, matcap: toggleMatcap, cancel }, controlsEnabled)
 
   const updateSettings = useCallback((changes) => {
     // Cambiar de modo termina la inspección (la cámara pasa a otro controlador).
-    if ('mode' in changes) setInspectRequested(false)
+    if ('mode' in changes) {
+      setInspectRequested(false)
+      setMatcapRequested(false)
+    }
     setSettings((current) => ({ ...current, ...changes }))
   }, [])
 
   const restartTour = useCallback(() => {
     setSelectedId(null)
     setInspectRequested(false)
+    setMatcapRequested(false)
     setSettings((current) => ({ ...current, viewpoint: DEFAULT_VIEWPOINT }))
     setResetToken((token) => token + 1)
     setSettingsOpen(false)
@@ -143,6 +161,8 @@ export default function ShowroomLayout({ onExit }) {
           nearbyId={avatarMode ? nearbyId : null}
           selectionToken={selectionToken}
           inspectedId={inspecting ? selectedId : null}
+          soundEnabled={settings.sound}
+          matcapId={matcapActive ? selectedId : null}
         />
         <ControlsHelp
           walkable={viewpoint.walkable}
@@ -156,9 +176,11 @@ export default function ShowroomLayout({ onExit }) {
           onClose={clearSelection}
           inspecting={inspecting}
           onToggleInspection={toggleInspection}
+          matcap={matcapActive}
+          onToggleMatcap={toggleMatcap}
           closeHint={
             inspecting
-              ? 'Esc o I para volver al recorrido'
+              ? 'M para ver la forma · Esc o I para volver al recorrido'
               : avatarMode
                 ? 'I para inspeccionar · Esc o E para cerrar y seguir el recorrido'
                 : 'I para inspeccionar · Esc para cerrar'

@@ -1,0 +1,97 @@
+/* Quiosco HTML 3D del mostrador (S4c). Medidas en px CSS: 440 px = ancho real de la pantalla. */
+.kiosk {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: radial-gradient(120% 90% at 20% 0%, #123566 0%, #0a1a33 55%, #070d18 100%);
+  color: #eef3fb;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  user-select: none;
+}
+
+.kiosk__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.kiosk__brand {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #4fd1ff;
+}
+
+.kiosk__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.kiosk__grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiosk__grid li {
+  display: flex;
+}
+
+.kiosk__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgba(79, 209, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.kiosk__item:hover,
+.kiosk__item:focus-visible {
+  border-color: rgba(79, 209, 255, 0.7);
+  background: rgba(79, 209, 255, 0.14);
+  outline: none;
+}
+
+.kiosk__item--active {
+  border-color: #f6b73c;
+  background: rgba(246, 183, 60, 0.16);
+}
+
+.kiosk__thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.kiosk__name {
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.kiosk__footer {
+  font-size: 10px;
+  text-align: center;
+  color: #93a4bf;
+}

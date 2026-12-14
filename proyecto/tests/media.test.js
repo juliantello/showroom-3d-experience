@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS } from '../src/data/products.js'
+import { AD_SCREENS } from '../src/data/storeLayout.js'
+import { KIOSK, MATCAP, PROMO_VIDEO } from '../src/config/sceneConfig.js'
+import { kioskDistanceFactor, pickVideoSource, screenFrame } from '../src/utils/media.js'
 
 /**
  * Recursos multimedia del S4c, generados con Blender (proyecto/blender/):
@@ -12,7 +15,7 @@ import { PRODUCTS } from '../src/data/products.js'
  * en el presupuesto de modelos, pero tienen el suyo.
  */
 const MEDIA = new URL('../public/media/', import.meta.url)
-const MATCAP = new URL('../public/images/matcaps/clay.webp', import.meta.url)
+const MATCAP_FILE = new URL('../public/images/matcaps/clay.webp', import.meta.url)
 const PROMO_SCRIPT = new URL('../blender/promo_video.py', import.meta.url)
 const MAX_VIDEO_BYTES = 3 * 1024 * 1024
 const PROMO_SECONDS = 12
@@ -86,9 +89,92 @@ test('el video recorre los seis productos de la tienda', () => {
 })
 
 test('el matcap es una imagen cuadrada de 256 px', () => {
-  assert.ok(existsSync(MATCAP), 'falta public/images/matcaps/clay.webp (npm run media:matcap)')
-  const { width, height } = webpSize(readFileSync(MATCAP))
+  assert.ok(existsSync(MATCAP_FILE), 'falta public/images/matcaps/clay.webp (npm run media:matcap)')
+  const { width, height } = webpSize(readFileSync(MATCAP_FILE))
   assert.equal(width, 256)
   assert.equal(height, 256)
-  assert.ok(statSync(MATCAP).size < 60 * 1024)
+  assert.ok(statSync(MATCAP_FILE).size < 60 * 1024)
+})
+
+// --- Paso 2: integración web -------------------------------------------------
+
+const PUBLIC = new URL('../public/', import.meta.url)
+
+/** JSON de un GLB (cabecera de 12 bytes + fragmento JSON). */
+function glbJson(name) {
+  const buffer = readFileSync(new URL(`models/${name}.glb`, PUBLIC))
+  const length = buffer.readUInt32LE(12)
+  return JSON.parse(buffer.toString('utf8', 20, 20 + length))
+}
+
+test('la configuración del video apunta a archivos que existen y a una TV real', () => {
+  for (const { src } of PROMO_VIDEO.sources) assert.ok(existsSync(new URL(src, PUBLIC)), src)
+  assert.ok(existsSync(new URL(PROMO_VIDEO.poster, PUBLIC)))
+  assert.ok(existsSync(new URL(MATCAP.texture, PUBLIC)))
+  assert.ok(AD_SCREENS.some((screen) => screen.id === PROMO_VIDEO.screenId))
+  // La primera opción es WebM (más ligera); el MP4 es el respaldo.
+  assert.match(PROMO_VIDEO.sources[0].type, /webm/)
+})
+
+test('pickVideoSource elige la primera fuente que el navegador reproduce', () => {
+  const sources = PROMO_VIDEO.sources
+  assert.equal(pickVideoSource(sources, () => 'probably'), 'media/promo.webm')
+  // Safari sin VP9: canPlayType('video/webm…') devuelve ''.
+  assert.equal(pickVideoSource(sources, (type) => (type.includes('webm') ? '' : 'maybe')), 'media/promo.mp4')
+  assert.equal(pickVideoSource(sources, () => ''), null)
+})
+
+test('kioskDistanceFactor: el HTML mide lo mismo que la pantalla', () => {
+  // drei escala 1 px a distanceFactor / 400 unidades.
+  const factor = kioskDistanceFactor(0.44, 440)
+  assert.ok(Math.abs((factor / 400) * 440 - 0.44) < 1e-12)
+})
+
+/** Panel de w × h en XY con su normal hacia +Z, inclinado `tilt` rad hacia atrás y desplazado. */
+function tiltedPanel(w, h, tilt, offset) {
+  const corners = [
+    [-w / 2, 0],
+    [w / 2, 0],
+    [w / 2, h],
+    [-w / 2, h],
+  ]
+  const positions = []
+  const normals = []
+  for (const [x, y] of corners) {
+    positions.push(x + offset[0], y * Math.cos(tilt) + offset[1], -y * Math.sin(tilt) + offset[2])
+    normals.push(0, Math.sin(tilt), Math.cos(tilt))
+  }
+  return { positions, normals }
+}
+
+test('screenFrame recupera medidas, centro y orientación de una pantalla inclinada', () => {
+  const tilt = (12 * Math.PI) / 180
+  const { positions, normals } = tiltedPanel(0.44, 0.275, tilt, [0, 0.23, 0.009])
+  const frame = screenFrame(positions, normals)
+  const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`)
+  close(frame.width, 0.44)
+  close(frame.height, 0.275)
+  close(frame.normal[1], Math.sin(tilt))
+  close(frame.normal[2], Math.cos(tilt))
+  assert.deepEqual(frame.right, [1, 0, 0])
+  // Centro: a media altura del panel y sobre su plano.
+  close(frame.center[1], 0.23 + (0.275 / 2) * Math.cos(tilt))
+  close(frame.center[2], 0.009 - (0.275 / 2) * Math.sin(tilt))
+  // Base directa: right × up = normal.
+  const [r, u, n] = [frame.right, frame.up, frame.normal]
+  close(r[1] * u[2] - r[2] * u[1], n[0])
+  close(r[2] * u[0] - r[0] * u[2], n[1])
+  close(r[0] * u[1] - r[1] * u[0], n[2])
+})
+
+test('counter.glb tiene la pantalla que necesita el quiosco (nodo Screen dentro de Monitor)', () => {
+  const json = glbJson('counter')
+  const screenIndex = json.nodes.findIndex((node) => node.name === 'Screen')
+  const monitor = json.nodes.find((node) => node.name === 'Monitor')
+  assert.ok(screenIndex >= 0 && monitor?.children?.includes(screenIndex))
+  const screen = json.nodes[screenIndex]
+  const accessor = json.accessors[json.meshes[screen.mesh].primitives[0].attributes.POSITION]
+  // Ancho en X: el que usa screenFrame para la escala del quiosco (0,44 m).
+  assert.ok(Math.abs(accessor.max[0] - accessor.min[0] - 0.44) < 0.005)
+  assert.ok(KIOSK.cssWidth >= 320 && KIOSK.maxDistance > 2)
 })

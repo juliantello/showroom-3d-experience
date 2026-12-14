@@ -330,6 +330,49 @@ export const INSPECTION = {
 }
 
 /**
+ * Matcap «Ver forma» de la inspección (S4c): imagen renderizada en Blender
+ * (blender/matcap.py). Tecla M o botón del panel, solo mientras se inspecciona.
+ */
+export const MATCAP = {
+  texture: 'images/matcaps/clay.webp',
+}
+
+/**
+ * Video promocional con sonido 3D (S4c): blender/promo_video.py.
+ * - screenId: TV de pared que lo muestra (AD_SCREENS); la otra conserva su anuncio.
+ * - sources: en orden de preferencia; se elige la primera que el navegador
+ *   reproduce (WebM VP9 + Opus; MP4 H.264 + AAC para Safari).
+ * - poster: imagen fija hasta que el video empieza.
+ * - audio: THREE.PositionalAudio en el centro de la TV. Modelo de distancia
+ *   inverso: volumen completo hasta refDistance y cae suavemente al alejarse.
+ *   Suena solo con «Sonido» activado en Configuración.
+ */
+export const PROMO_VIDEO = {
+  screenId: 'ad-headphones',
+  sources: [
+    { src: 'media/promo.webm', type: 'video/webm; codecs="vp9, opus"' },
+    { src: 'media/promo.mp4', type: 'video/mp4' },
+  ],
+  poster: 'media/promo-poster.webp',
+  audio: { volume: 0.9, refDistance: 1.8, rolloffFactor: 1.4, maxDistance: 20 },
+}
+
+/**
+ * Quiosco HTML 3D en el monitor del mostrador (S4c): drei <Html transform>
+ * colocado sobre el nodo Screen de counter.glb.
+ * - cssWidth: ancho del HTML en píxeles CSS; el alto sale de la proporción de la
+ *   pantalla y la escala (distanceFactor) del ancho real del nodo.
+ * - maxDistance: más lejos, el quiosco no se monta y se ve la pantalla de
+ *   bienvenida (el texto no se leería y se ahorra trabajo del navegador).
+ * - offset: separación (m) sobre la pantalla para que no la atraviese.
+ */
+export const KIOSK = {
+  cssWidth: 440,
+  maxDistance: 7,
+  offset: 0.003,
+}
+
+/**
  * Resolución adaptable (H11). La densidad de píxeles (dpr) es lo que más pesa en
  * la GPU: con dpr 2 se dibujan cuatro veces más píxeles que con 1. Se empieza en
  * `startDpr` (o la del dispositivo, si es menor) y PerformanceMonitor la sube o

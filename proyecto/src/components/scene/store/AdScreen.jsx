@@ -4,7 +4,9 @@ import { findProductById } from '../../../data/products.js'
 import { modelUrl } from '../../../utils/assets.js'
 import { createAdTexture } from '../../../utils/proceduralTextures.js'
 import { useDisposableTexture } from '../../../hooks/useDisposableTexture.js'
+import { PROMO_VIDEO } from '../../../config/sceneConfig.js'
 import GlbProduct from '../../products/GlbProduct.jsx'
+import PromoTv from './PromoTv.jsx'
 
 const BRAND = 'SHOWROOM 3D · Tech Experience'
 
@@ -35,22 +37,27 @@ const TV_SCREENS = Object.fromEntries(
  * soporte y LED de encendido; origen en el borde inferior de la imagen, sobre
  * la pared); el anuncio sigue siendo la textura procedural. Respaldo: la
  * versión de los Sprint 1-2 (caja metálica + imagen con MeshBasicMaterial).
+ *
+ * Desde el S4c la TV de PROMO_VIDEO.screenId muestra el video promocional con
+ * sonido 3D (PromoTv); soundEnabled es la opción «Sonido» de Configuración.
  */
-export default function AdScreen({ screen }) {
+export default function AdScreen({ screen, soundEnabled = false }) {
   const { height, depth } = AD_SCREEN_SIZE
+  const fallback = (
+    <group position={[0, height / 2, depth / 2]}>
+      <ProceduralScreen screen={screen} />
+    </group>
+  )
   return (
     <group position={screen.position} rotation-y={screen.rotationY}>
-      <group position={[0, -height / 2, -depth / 2]}>
-        <GlbProduct
-          name="tv"
-          screens={TV_SCREENS[screen.id]}
-          fallback={
-            <group position={[0, height / 2, depth / 2]}>
-              <ProceduralScreen screen={screen} />
-            </group>
-          }
-        />
-      </group>
+      {screen.id === PROMO_VIDEO.screenId ? (
+        // S4c: video promocional con sonido 3D (PromoTv.jsx).
+        <PromoTv soundEnabled={soundEnabled} fallback={fallback} />
+      ) : (
+        <group position={[0, -height / 2, -depth / 2]}>
+          <GlbProduct name="tv" screens={TV_SCREENS[screen.id]} fallback={fallback} />
+        </group>
+      )}
     </group>
   )
 }

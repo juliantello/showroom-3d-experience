@@ -8,6 +8,7 @@ const ORBIT_ITEM = { keys: ['Arrastrar'], label: 'con el mouse para girar la cá
 const INTERACT_ITEM = { keys: ['E'], label: 'cerca de un producto para interactuar' }
 const INSPECT_ORBIT_ITEM = { keys: ['Arrastrar'], label: 'para girar alrededor del producto' }
 const INSPECT_ZOOM_ITEM = { keys: ['Rueda'], label: 'para acercar o alejar' }
+const INSPECT_SHAPE_ITEM = { keys: ['M'], label: 'para ver solo la forma (matcap)' }
 const INSPECT_EXIT_ITEM = { keys: ['Esc', 'I'], label: 'para volver al recorrido' }
 
 /**
@@ -22,7 +23,7 @@ const INSPECT_EXIT_ITEM = { keys: ['Esc', 'I'], label: 'para volver al recorrido
 export default function ControlsHelp({ walkable = true, viewLabel = 'Esta vista', avatarMode = false, inspecting = false }) {
   let items = walkable ? [MOVE_ITEM, LOOK_ITEM, CLICK_ITEM] : [LOOK_ITEM, CLICK_ITEM]
   if (avatarMode) items = [WALK_ITEM, ORBIT_ITEM, INTERACT_ITEM, CLICK_ITEM]
-  if (inspecting) items = [INSPECT_ORBIT_ITEM, INSPECT_ZOOM_ITEM, INSPECT_EXIT_ITEM]
+  if (inspecting) items = [INSPECT_ORBIT_ITEM, INSPECT_ZOOM_ITEM, INSPECT_SHAPE_ITEM, INSPECT_EXIT_ITEM]
 
   return (
     <aside className="controls-help" aria-label="Controles">

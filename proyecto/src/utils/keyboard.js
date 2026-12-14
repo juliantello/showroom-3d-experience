@@ -20,11 +20,13 @@ export const MOVEMENT_KEYS = {
  * Teclas de acción → acción. Se disparan una vez por pulsación.
  * - interact: interactuar con el producto cercano (Sprint 4).
  * - inspect: empezar o terminar la inspección del producto seleccionado (H10).
+ * - matcap: durante la inspección, alternar la vista «Ver forma» (S4c).
  * - cancel: cerrar el panel o salir de la inspección.
  */
 export const ACTION_KEYS = {
   KeyE: 'interact',
   KeyI: 'inspect',
+  KeyM: 'matcap',
   Escape: 'cancel',
 }
 
