@@ -1,45 +1,47 @@
+import { useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import { COUNTER_MODEL } from '../../../config/sceneConfig.js'
 import { COUNTER } from '../../../data/storeLayout.js'
+import { modelUrl } from '../../../utils/assets.js'
+import { createCounterScreenTexture, createPaymentScreenTexture } from '../../../utils/proceduralTextures.js'
+import GlbProduct from '../../products/GlbProduct.jsx'
+import ProceduralCounter from './ProceduralCounter.jsx'
 
 /**
- * Mostrador de atención: cuerpo blanco brillante, cubierta oscura,
- * franja LED frontal y un pequeño monitor de caja.
+ * Mostrador de atención (M6): counter.glb, modelado en Blender (blender/counter.py).
+ * Superficie sólida con listones de madera, cubierta de cuarzo, zócalo con LED,
+ * hueco del personal, monitor y terminal de pago. El cuerpo ocupa la caja del
+ * collider (COUNTER), así que la física no cambia.
+ *
+ * Pantallas (texturas procedurales de la web):
+ * - Screen: bienvenida del monitor, que mira a los clientes. Provisional: en el
+ *   S4c el quiosco HTML 3D se colocará sobre ella.
+ * - TerminalScreen: «Acerque su tarjeta».
+ * LedStrip: emisivo sin mapeo de tonos, como el resto de franjas LED.
+ * Respaldo: el mostrador de primitivas de los Sprint 1-3 (ProceduralCounter).
  */
+const SCREENS = {
+  Screen: { texture: createCounterScreenTexture, emissiveIntensity: 0.9, roughness: 0.2 },
+  TerminalScreen: { texture: createPaymentScreenTexture, emissiveIntensity: 0.8, roughness: 0.2 },
+}
+
+const MATERIALS = {
+  LedStrip: () =>
+    new THREE.MeshStandardMaterial({
+      name: 'LedStrip',
+      color: '#4fd1ff',
+      emissive: '#4fd1ff',
+      emissiveIntensity: COUNTER_MODEL.ledIntensity,
+      toneMapped: false,
+    }),
+}
+
 export default function Counter() {
-  const { position, rotationY, size } = COUNTER
-  const { width, height, depth } = size
-  const TOP = 0.05
-
   return (
-    <group position={position} rotation-y={rotationY}>
-      {/* Cuerpo */}
-      <mesh position-y={(height - TOP) / 2} castShadow receiveShadow>
-        <boxGeometry args={[width, height - TOP, depth]} />
-        <meshStandardMaterial color="#f2f4f7" roughness={0.25} metalness={0.05} />
-      </mesh>
-
-      {/* Cubierta con ligero voladizo */}
-      <mesh position-y={height - TOP / 2} castShadow receiveShadow>
-        <boxGeometry args={[width + 0.1, TOP, depth + 0.1]} />
-        <meshStandardMaterial color="#1c2129" roughness={0.3} metalness={0.4} />
-      </mesh>
-
-      {/* Franja LED frontal */}
-      <mesh position={[0, 0.25, depth / 2 + 0.006]}>
-        <boxGeometry args={[width * 0.9, 0.03, 0.01]} />
-        <meshStandardMaterial color="#4fd1ff" emissive="#4fd1ff" emissiveIntensity={2} toneMapped={false} />
-      </mesh>
-
-      {/* Monitor de caja */}
-      <group position={[width * 0.3, height, -0.1]} rotation-y={Math.PI + 0.3}>
-        <mesh position-y={0.12} castShadow>
-          <boxGeometry args={[0.04, 0.24, 0.04]} />
-          <meshStandardMaterial color="#8a9099" metalness={0.9} roughness={0.3} />
-        </mesh>
-        <mesh position-y={0.3} castShadow>
-          <boxGeometry args={[0.45, 0.28, 0.03]} />
-          <meshStandardMaterial color="#14171d" roughness={0.3} metalness={0.5} />
-        </mesh>
-      </group>
+    <group name="Mostrador" position={COUNTER.position} rotation-y={COUNTER.rotationY}>
+      <GlbProduct name={COUNTER_MODEL.name} screens={SCREENS} materials={MATERIALS} fallback={<ProceduralCounter />} />
     </group>
   )
 }
+
+useGLTF.preload(modelUrl(COUNTER_MODEL.name))

@@ -69,7 +69,12 @@ export default function ProductDisplay({
       onPointerOver={handlePointerOver}
       onPointerOut={() => setHovered(false)}
     >
-      <Pedestal radius={pedestal.radius} height={pedestal.height} highlight={highlight} />
+      <Pedestal
+        kind={product.pedestal}
+        radius={pedestal.radius}
+        height={pedestal.height}
+        highlight={highlight}
+      />
 
       <group position-y={pedestal.height}>
         <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected && spinOnSelect} phase={animationPhase}>

@@ -49,11 +49,11 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
 | H9 | Respuesta animada propia de cada producto (HU26) + correcciones: colisión de cámara con Rapier 0.19 (H5) y collider del cabezal de la puerta (H7) | Hecho (commit `3eebd6b`); verificado en Chrome headless |
 | H10 | Inspección del producto (HU27): órbita alrededor del producto, zoom limitado, botón «Inspeccionar» + tecla I, Esc/I vuelven a la pose exacta del recorrido | Hecho (commit `3eebd6b`); verificado en Chrome headless |
 | H11 | Optimización medida y documentada (HU28): sombras de las vitrinas, carga diferida de la escena con precarga en la bienvenida, avatar en paralelo con Rapier, miniaturas WebP, resolución adaptable, panel `?perf`. Informe en `proyecto/docs/OPTIMIZACION.md` | Hecho (commit `005a716`); medido en Chrome headless |
-| S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | **Implementado, sin commit**; probado con Rapier 0.19 y en Chrome headless |
-| S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | **Implementado, sin commit**; verificado en Chrome headless |
-| M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (pasos 1 y 2, sin commit); verificado en Chrome headless |
-| M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Paso 1 hecho (mostrador, exhibidores y exterior; sin commit), falta el paso 2 (integración web) |
-| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | Pendiente (después del M6) |
+| S4a | Revisión frente al documento maestro: límites invisibles de la plaza exterior + red de seguridad si el avatar cae | Hecho (commit `6c00000`); probado con Rapier 0.19 y en Chrome headless |
+| S4b | Shaders propios en GLSL (aro y halo de proximidad de los exhibidores, Fresnel del vidrio) + evaluación de TSL/WebGPU en `proyecto/docs/SHADERS.md` | Hecho (commit `6c00000`); verificado en Chrome headless |
+| M5 | Edificio modelado en Blender (decisiones del usuario 2026-12-13: fachada de vidrio completa a ambos lados de la puerta; la vitrina gaming pasa a la pared del fondo, a la derecha del mostrador, y se quita la TV frontal). Dos pasos: 1) modelo + renders, 2) integración web | Hecho (commits `31c1df3` y `b0e7a13`); verificado en Chrome headless |
+| M6 | Mostrador (monitor con material `Screen` para el quiosco HTML), exhibidores y exterior (bordillo, calle, jardineras/bolardos en los límites de la plaza). Dos pasos | Hecho: paso 1 (commit `8660e9e`), paso 2 **sin commit**; verificado en Chrome headless |
+| S4c | Multimedia 3D (video horneado en Blender como textura + PositionalAudio), quiosco HTML 3D (drei `<Html transform occlude>`) en el monitor del mostrador, matcap «Ver forma» (tecla M) en la inspección, vista `?helpers` | **Siguiente hito**: presentar el plan y esperar aprobación (ver «Para continuar en otro equipo») |
 | H12 | Presentación final: documento de entrega, capturas, video (HU29) | **Manual: lo hace el usuario** (decisión del 2026-12-13) |
 
 ## Estado actual (actualizar al cerrar cada hito)
@@ -255,10 +255,78 @@ Documento maestro de Sprint 3 y 4 (historias HU16–HU29, criterios de aceptaci�
   (1 069 → 394 KB). Pruebas en `models.test.js` (medidas = PEDESTALS, plaza = PLAZA, nada invade la zona transitable,
   calzada un bordillo más abajo, texturas que se repiten). `npm run model:pedestals` / `model:exterior`.
   `npm test` 253/253, lint OK. Modelos 7,70 MB de 8 MB.
+- M6 paso 2, integración web (2026-12-13, aprobado): `store/Counter.jsx` carga counter.glb (pantallas procedurales
+  `createCounterScreenTexture`, bienvenida provisional hasta el quiosco del S4c, y `createPaymentScreenTexture`; LedStrip
+  emisivo); respaldo `store/ProceduralCounter.jsx` (el mostrador anterior). `PedestalBody.jsx` clona el nodo de
+  pedestals.glb según `product.pedestal` (`PEDESTAL_MODEL.nodes`; LED compartido); respaldo: el cilindro; `Pedestal.jsx`
+  conserva aro y halo GLSL. `Exterior.jsx` carga exterior.glb (`castShadow={false}`, LampLight emisivo, anisotropía en
+  Pavers/Asphalt) + BrandSign; respaldo `ProceduralExterior.jsx` (plano de 60 m y acera). `utils/textureFiltering.js`
+  (`applyAnisotropy`, también en Room.jsx). `COUNTER_MODEL`, `PEDESTAL_MODEL`, `EXTERIOR_MODEL` en `sceneConfig.js`.
+  Colliders sin cambios. Pruebas `tests/textureFiltering.test.js` y 2 en `models.test.js` (lo que sustituye la web existe
+  en los GLB). `npm test` 257/257, lint y build OK. Chrome headless: los 3 GLB 200, sin respaldos, 6 exhibidores del GLB
+  con su aro, pantalla del monitor, farolas sin mapeo de tonos, suelos con anisotropía 8, el avatar se detiene ante la
+  baranda (z 14,52 < 15,1), entra y E abre el panel; sin errores de consola. Desde la plaza: 373 draw calls y 398 k
+  triángulos (dentro: 176 y 200 k). No verificado en navegador: Vista libre y los respaldos.
 - H12 (presentación final, HU29) lo hace el usuario a mano.
-- Siguiente paso: revisión de los renders de exhibidores y exterior; luego M6 paso 2 (Counter.jsx, Pedestal.jsx y
-  Exterior.jsx con los GLB y las versiones actuales como respaldo).
-  Sigue pendiente la prueba manual de M2–M4, H4–H11 y S4 en el navegador. Detalle anotado: la reacción del reloj es sutil.
+- Siguiente paso: S4c. Lo pendiente, en orden, está en «Para continuar en otro equipo».
+
+## Para continuar en otro equipo (traspaso, 2026-12-13)
+
+**1. En el equipo actual, antes de irse** (la rama `sprint-4` todavía NO está en GitHub; el paso 2 del M6 no tiene commit):
+
+```bash
+git add CLAUDE.md proyecto/src/components/scene/Exterior.jsx proyecto/src/components/scene/ProceduralExterior.jsx proyecto/src/components/scene/Pedestal.jsx proyecto/src/components/scene/PedestalBody.jsx proyecto/src/components/scene/ProductDisplay.jsx proyecto/src/components/scene/Room.jsx proyecto/src/components/scene/store/Counter.jsx proyecto/src/components/scene/store/ProceduralCounter.jsx proyecto/src/config/sceneConfig.js proyecto/src/utils/proceduralTextures.js proyecto/src/utils/textureFiltering.js proyecto/tests/models.test.js proyecto/tests/textureFiltering.test.js
+git commit -m "mostrador, exhibidores y exterior de Blender en la web: pantallas del monitor y la terminal, exhibidores con el aro GLSL, plaza y calle con filtrado anisótropo; versiones de primitivas como respaldo (M6 paso 2)"
+git push -u origin sprint-4
+```
+
+**2. En el equipo nuevo:**
+
+```bash
+git clone https://github.com/juliantello/showroom-3d-experience.git   # o git fetch, si ya existe
+git checkout sprint-4
+cd proyecto
+npm ci
+npm test        # debe dar 257/257 (requiere Node 20: node --test no existe en Node 16)
+npm run lint && npm run build
+npm run dev     # http://localhost:5173  (?perf, ?fisica)
+```
+
+- Los GLB, los `.blend` (`blender/out/`) y los renders van en el repositorio: para seguir con la web NO hace falta Blender.
+  Solo para regenerar modelos: Blender 4.5 (o `BLENDER_PATH`); `blender/out/textures/` se regenera solo. `avatar.py`
+  necesita además MPFB2 2.0.18 + `makehuman_system_assets_cc0` (instrucciones en `blender/README.md`).
+- Presupuesto de modelos: 7,70 MB de 8 MB (`tests/models.test.js`); un modelo nuevo grande obliga a pedir subirlo.
+
+**3. Pendiente, en orden:**
+
+1. **S4c** (hito nuevo: regla 2, primero objetivo, archivos, decisiones, riesgos y pruebas, y esperar aprobación).
+   Alcance ya acordado con el usuario:
+   - Quiosco HTML 3D: drei `<Html transform occlude>` sobre el nodo `Screen` (hijo de `Monitor`) de `counter.glb`:
+     pantalla de 0,44 × 0,275 m (16:10), inclinada 12° hacia atrás, mirando a los clientes (+Z) y girada −0,3 rad hacia el
+     centro; el monitor está en x = 0,95 del mostrador (COUNTER en z = −4,9). Hoy muestra `createCounterScreenTexture`
+     (bienvenida provisional): el quiosco la sustituye y debe seguir el nodo (posición tomada del GLB, no a mano).
+   - Multimedia 3D: video renderizado en Blender (WebM) como `VideoTexture` en una pantalla (p. ej. las TV de
+     `AdScreen`, material `Screen` de `tv.glb`) + `PositionalAudio` (el audio solo arranca tras un gesto del usuario).
+     Los videos y audios no cuentan en el presupuesto de modelos, pero hay que vigilar su peso.
+   - Matcap «Ver forma» con la tecla M durante la inspección (H10: `InspectionCamera.jsx`, `ACTION_KEYS`,
+     `ControlsHelp`, botón en `ProductPanel`); al salir se restauran los materiales.
+   - Vista `?helpers` (como `?perf` y `?fisica` en `config/debug.js`): ejes, cuadrícula, cajas de los colliders o de
+     las zonas, ayudantes de luces y cámara de sombras.
+2. **Pruebas manuales en navegador** (las hace el usuario; anotar resultados aquí): M2–M4, H4–H11, S4a/S4b, M5 y M6.
+   No verificado ni en Chrome headless: la Vista libre y los respaldos procedurales del M5 y del M6.
+   Medir fps reales con `npm run build && npm run preview` y `?perf` en un equipo con GPU (headless dibuja por software;
+   desde la plaza hoy son 373 draw calls y 398 k triángulos).
+3. **H12** (presentación final, HU29): la hace el usuario a mano.
+4. **Para después** (decisión del usuario): pintura 3D en Blender.
+
+**4. Detalles anotados (no bloquean):** la reacción del reloj (H9) es sutil; en la web la plaza se ve más clara que en
+los renders de Blender (se ajusta con el color de `Pavers`); el letrero de la fachada (`BrandSign`) proyecta sombra
+desde antes del M6.
+
+**5. Trampas conocidas:** hay dos Rapier instaladas (el navegador usa la 0.19 anidada en `@react-three/rapier`; la raíz
+tiene la 0.12): probar la física con la 0.19 (ver `tests/cameraCast.test.js`). En el equipo de origen el Node por
+defecto es 16 (anteponer `C:\laragon\bin\nodejs\node-v20.9.0-win-x64` al PATH). Varios archivos tienen finales de
+línea CRLF: conservarlos al editar. Claude no hace commits ni push (regla 3).
 
 ## Comandos
 

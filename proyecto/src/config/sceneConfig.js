@@ -180,6 +180,34 @@ export const BUILDING_MODEL = {
 }
 
 /**
+ * Mobiliario y exterior modelados en Blender (M6): blender/counter.py,
+ * pedestals.py y exterior.py.
+ * - COUNTER_MODEL: mostrador con monitor (Screen) y terminal de pago (TerminalScreen).
+ * - PEDESTAL_MODEL.nodes: nodo de pedestals.glb para cada tipo de PEDESTALS.
+ * - EXTERIOR_MODEL: plaza, calle, jardineras, árboles, bolardos y farolas;
+ *   anisotropy = filtrado anisótropo de losetas y asfalto (se ven muy de canto).
+ * ledIntensity / lampIntensity: emisión de las franjas LED y de las luminarias.
+ */
+export const COUNTER_MODEL = {
+  name: 'counter',
+  ledIntensity: 2,
+}
+
+export const PEDESTAL_MODEL = {
+  name: 'pedestals',
+  nodes: { standard: 'PedestalStandard', compact: 'PedestalCompact' },
+  ledIntensity: 1.5,
+}
+
+export const EXTERIOR_MODEL = {
+  name: 'exterior',
+  lampColor: '#fff1dc',
+  lampIntensity: 2.5,
+  anisotropy: 8,
+  anisotropic: ['Pavers', 'Asphalt'],
+}
+
+/**
  * Avatar humano del modo recorrido (Sprint 3, H6): public/models/avatar.glb,
  * generado con blender/avatar.py (MPFB2, recursos CC0; animaciones propias).
  * - clips: nombres de las animaciones del GLB (reposo y caminar, en bucle).

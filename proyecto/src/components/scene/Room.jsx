@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { BUILDING_MODEL } from '../../config/sceneConfig.js'
 import { createGlassMaterial } from '../../utils/glassMaterial.js'
 import { modelUrl } from '../../utils/assets.js'
+import { applyAnisotropy } from '../../utils/textureFiltering.js'
 import GlbProduct from '../products/GlbProduct.jsx'
 import ProceduralBuilding from './ProceduralBuilding.jsx'
 
@@ -50,15 +51,7 @@ export default function Room() {
   const handleLoad = useCallback(
     (model) => {
       const anisotropy = Math.min(BUILDING_MODEL.floorAnisotropy, gl.capabilities.getMaxAnisotropy())
-      model.traverse((object) => {
-        if (!object.isMesh || object.material.name !== 'Porcelain') return
-        for (const texture of [object.material.map, object.material.roughnessMap, object.material.normalMap]) {
-          if (texture && texture.anisotropy !== anisotropy) {
-            texture.anisotropy = anisotropy
-            texture.needsUpdate = true
-          }
-        }
-      })
+      applyAnisotropy(model, ['Porcelain'], anisotropy)
     },
     [gl],
   )

@@ -3,7 +3,16 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { PRODUCTS, getPedestal } from '../src/data/products.js'
 import { COUNTER, SHELF_SIZE, SHELF_THEMES, VITRINE_INTERIOR } from '../src/data/storeLayout.js'
-import { AVATAR_MODEL, ENTRANCE, EXTERIOR, PEDESTALS, ROOM } from '../src/config/sceneConfig.js'
+import {
+  AVATAR_MODEL,
+  COUNTER_MODEL,
+  ENTRANCE,
+  EXTERIOR,
+  EXTERIOR_MODEL,
+  PEDESTAL_MODEL,
+  PEDESTALS,
+  ROOM,
+} from '../src/config/sceneConfig.js'
 import { CANOPY, DOOR, DOOR_HEADER, ENTRANCE_FRAME, PLAZA, PLAZA_BOUNDARIES, WALLS } from '../src/data/buildingLayout.js'
 import { STATIC_COLLIDERS } from '../src/physics/colliderLayout.js'
 
@@ -574,5 +583,36 @@ test('exterior: losetas y asfalto son texturas que se repiten (color, rugosidad 
       assert.notEqual(sampler.wrapS, 33071, `${name}: CLAMP_TO_EDGE`)
       assert.notEqual(sampler.wrapT, 33071, `${name}: CLAMP_TO_EDGE`)
     }
+  }
+})
+
+// --- M6 paso 2: lo que la web espera de cada GLB ---
+const sourceOf = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+const materialNames = (gltf) => new Set(gltf.materials.map((material) => material.name))
+
+test('web: cada tipo de exhibidor tiene su nodo en pedestals.glb', () => {
+  assert.deepEqual(Object.keys(PEDESTAL_MODEL.nodes).sort(), Object.keys(PEDESTALS).sort())
+  const names = new Set(models.pedestals.nodes.map((node) => node.name))
+  for (const node of Object.values(PEDESTAL_MODEL.nodes)) assert.ok(names.has(node), node)
+  assert.equal(PEDESTAL_MODEL.name, 'pedestals')
+})
+
+test('web: los materiales que sustituye o filtra la web existen en los GLB del M6', () => {
+  assert.equal(COUNTER_MODEL.name, 'counter')
+  assert.equal(EXTERIOR_MODEL.name, 'exterior')
+  for (const name of EXTERIOR_MODEL.anisotropic) assert.ok(materialNames(models.exterior).has(name), name)
+  const checks = [
+    ['components/scene/store/Counter.jsx', models.counter],
+    ['components/scene/Exterior.jsx', models.exterior],
+    ['components/scene/PedestalBody.jsx', models.pedestals],
+  ]
+  for (const [file, gltf] of checks) {
+    const source = sourceOf(file)
+    // Claves de SCREENS / MATERIALS (`Nombre: `) y materiales comparados por nombre.
+    const keys = [...source.matchAll(/^ {2}(\w+): [{(]/gm)].map((match) => match[1])
+    const compared = [...source.matchAll(/material\.name === '(\w+)'/g)].map((match) => match[1])
+    const used = [...keys, ...compared]
+    assert.ok(used.length > 0, `${file}: sin sustituciones`)
+    for (const name of used) assert.ok(materialNames(gltf).has(name), `${file}: ${name} no está en el GLB`)
   }
 })

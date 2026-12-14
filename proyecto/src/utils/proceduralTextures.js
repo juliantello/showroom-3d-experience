@@ -456,3 +456,76 @@ export function createGlowTexture() {
   ctx.fillRect(0, 0, S, S)
   return toTexture(canvas)
 }
+
+/**
+ * Monitor del mostrador (M6): pantalla de bienvenida de 16:10 (0,44 × 0,275 m).
+ * Provisional: en el S4c el quiosco HTML 3D se colocará sobre esta pantalla.
+ */
+export function createCounterScreenTexture() {
+  const W = 640
+  const H = 400
+  const { canvas, ctx } = createCanvas(W, H)
+
+  const gradient = ctx.createLinearGradient(0, 0, W, H)
+  gradient.addColorStop(0, '#0b2a5c')
+  gradient.addColorStop(1, '#1e8fd9')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
+  ctx.beginPath()
+  ctx.arc(W * 0.86, H * 0.18, 150, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = `600 30px ${FONT_FAMILY}`
+  ctx.fillText('SHOWROOM 3D', 44, 78)
+  ctx.font = `700 52px ${FONT_FAMILY}`
+  ctx.fillText('Bienvenido', 44, 200)
+  ctx.font = `400 26px ${FONT_FAMILY}`
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
+  ctx.fillText('Pregúntanos por cualquier producto', 44, 246)
+
+  // Botones de la pantalla de inicio
+  const labels = ['Catálogo', 'Ofertas', 'Ayuda']
+  labels.forEach((label, index) => {
+    const x = 44 + index * 186
+    ctx.fillStyle = index === 0 ? '#ffb547' : 'rgba(255, 255, 255, 0.18)'
+    ctx.beginPath()
+    ctx.roundRect(x, 296, 168, 56, 14)
+    ctx.fill()
+    ctx.fillStyle = index === 0 ? '#1b1f27' : '#ffffff'
+    ctx.font = `600 22px ${FONT_FAMILY}`
+    ctx.textAlign = 'center'
+    ctx.fillText(label, x + 84, 332)
+    ctx.textAlign = 'left'
+  })
+  return toTexture(canvas)
+}
+
+/** Terminal de pago del mostrador (M6): «Acerque su tarjeta» con el símbolo sin contacto. */
+export function createPaymentScreenTexture() {
+  const W = 192
+  const H = 240
+  const { canvas, ctx } = createCanvas(W, H)
+  ctx.fillStyle = '#06343a'
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.strokeStyle = '#2dd4bf'
+  ctx.lineWidth = 8
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath()
+    ctx.arc(70, 100, 22 + i * 20, -Math.PI / 4, Math.PI / 4)
+    ctx.stroke()
+  }
+
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'center'
+  ctx.font = `600 22px ${FONT_FAMILY}`
+  ctx.fillText('Acerque su', W / 2, 186)
+  ctx.fillText('tarjeta', W / 2, 212)
+  return toTexture(canvas)
+}

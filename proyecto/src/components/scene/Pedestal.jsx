@@ -6,6 +6,7 @@ import ringFragment from '../../shaders/ring.frag.glsl?raw'
 import auraVertex from '../../shaders/aura.vert.glsl?raw'
 import auraFragment from '../../shaders/aura.frag.glsl?raw'
 import { approach, AURA_VISIBLE_THRESHOLD, RING_STATES } from '../../utils/shaderUniforms.js'
+import PedestalBody from './PedestalBody.jsx'
 
 /** Alto del halo de proximidad sobre la cara superior del exhibidor (m). */
 const AURA_HEIGHT = 0.85
@@ -14,8 +15,9 @@ const BLEND_RATE = 8
 const noRaycast = () => null
 
 /**
- * Exhibidor cilíndrico con un aro luminoso en el borde superior.
- * - radius / height: dimensiones según el tipo de exhibidor (sceneConfig.PEDESTALS).
+ * Exhibidor con un aro luminoso en el borde superior.
+ * - kind / radius / height: tipo y dimensiones del exhibidor (sceneConfig.PEDESTALS).
+ *   El cuerpo es el modelo de Blender (PedestalBody, M6; respaldo: el cilindro).
  * - highlight ('idle' | 'hover' | 'nearby' | 'selected', utils/shaderUniforms.js):
  *   el aro se intensifica con el puntero encima o con el producto al alcance del
  *   avatar, y cambia a ámbar al seleccionar; la cara superior se ilumina mientras
@@ -29,7 +31,7 @@ const noRaycast = () => null
  *   (HU23). Solo se dibuja mientras tiene fuerza; no intercepta los clics.
  * Los uniforms se acercan a su objetivo con un suavizado exponencial: sin saltos.
  */
-export default function Pedestal({ radius, height, highlight = 'idle' }) {
+export default function Pedestal({ kind = 'standard', radius, height, highlight = 'idle' }) {
   const target = RING_STATES[highlight] ?? RING_STATES.idle
   const isSelected = highlight === 'selected'
   const aura = useRef(null)
@@ -96,10 +98,7 @@ export default function Pedestal({ radius, height, highlight = 'idle' }) {
 
   return (
     <group>
-      <mesh position-y={height / 2} castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius * 1.05, height, 48]} />
-        <meshStandardMaterial color="#f2f4f7" roughness={0.25} metalness={0.05} />
-      </mesh>
+      <PedestalBody kind={kind} radius={radius} height={height} />
 
       <mesh position-y={height} rotation-x={Math.PI / 2} material={ringMaterial}>
         <torusGeometry args={[radius, isSelected ? 0.02 : 0.012, 12, 64]} />
