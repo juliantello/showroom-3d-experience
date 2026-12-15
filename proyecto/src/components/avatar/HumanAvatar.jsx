@@ -66,7 +66,9 @@ function AvatarModel({ motion, onLoad }) {
     const { blend, walkCycleSpeed, minWalkTimeScale } = AVATAR_MODEL
     const delta = Math.min(rawDelta, NAVIGATION.maxFrameDelta)
     const speed = Math.hypot(motion.current.vx, motion.current.vz)
-    weight.current = damp(weight.current, walkWeight(speed, blend), blend.damping, delta)
+    // El límite del paso se aplica sin suavizar: el pie no debe llegar al obstáculo.
+    const smoothed = damp(weight.current, walkWeight(speed, blend), blend.damping, delta)
+    weight.current = Math.min(smoothed, motion.current.strideLimit)
     walk.setEffectiveWeight(weight.current)
     idle.setEffectiveWeight(1 - weight.current)
     walk.setEffectiveTimeScale(walkTimeScale(speed, walkCycleSpeed, minWalkTimeScale))
@@ -76,7 +78,8 @@ function AvatarModel({ motion, onLoad }) {
 }
 
 /**
- * Avatar del modo recorrido. motion: ref con { vx, vz } (m/s) del controlador.
+ * Avatar del modo recorrido. motion: ref del controlador con la
+ * velocidad real { vx, vz } (m/s) y strideLimit (peso máximo de Walk, 0..1).
  * Mientras carga, o si el GLB falla, se ve la cápsula provisional del H4.
  * onLoad: se llama cuando el modelo está listo (debe ser estable).
  */
