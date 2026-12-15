@@ -160,7 +160,7 @@ export default function PromoTv({ soundEnabled, fallback }) {
   return (
     <>
       <group position={[0, -height / 2, -depth / 2]}>
-        <GlbProduct name="tv" materials={materials} castShadow={false} fallback={fallback} />
+        <GlbProduct name="tv" materials={materials} fallback={fallback} />
       </group>
       {PROMO_VIDEO.sound && <PromoAudio video={video} />}
     </>

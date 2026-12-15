@@ -16,7 +16,8 @@ el aro luminoso de la web (torus de radio r en y = alto) y encima el producto.
 Ninguna pieza pasa de r·1,05, el radio del collider (colliderLayout.js).
 
 Origen de cada nodo: centro de la base, en el suelo. Ambos nodos van en el
-origen del GLB (la web clona el que corresponde a cada producto).
+origen del GLB (la web clona el que corresponde a cada producto); solo se separan
+para hornear: uno dentro del otro, el alto oscurecía por completo al bajo.
 """
 
 import math
@@ -38,6 +39,8 @@ TOP_TAPER = 0.97      # radio del tambor arriba = 0,97·r
 BAND = (0.05, 0.035)  # banda de acero: de alto − 0,05 a alto − 0,035
 CAP_T = 0.035         # tapa de cuarzo
 SEGMENTS = 64
+TEXTURE_SIZE = 512
+UV_MARGIN = 18 / TEXTURE_SIZE  # más del doble del margen del horneado (8 px): ver unwrap_atlas
 
 SOLID, QUARTZ, STEEL, DARK, LED = range(5)
 MATS = []
@@ -105,7 +108,8 @@ def main():
     MATS.extend(materials())
     pedestals = [build_pedestal(name, r, h) for name, r, h in SIZES]
     paths = P.product_paths(HERE, 'pedestals')
-    P.build_asset('pedestals', pedestals, [], paths, texture_size=512, render=False, ao_distance=0.2, log=log)
+    P.build_asset('pedestals', pedestals, [], paths, texture_size=TEXTURE_SIZE, render=False, ao_distance=0.2,
+                  bake_spacing=3.0, uv_margin=UV_MARGIN, log=log)
     if not RENDER:
         return
     log('Renders…')

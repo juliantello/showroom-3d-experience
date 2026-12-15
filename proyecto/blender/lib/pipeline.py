@@ -490,6 +490,9 @@ def unwrap_atlas(objects, angle_limit_deg=60.0, margin=0.003):
     donde el ángulo entre caras supera angle_limit (bordes de los biseles,
     caras superior/inferior/laterales) y Pack Islands las empaqueta sin
     solapes, con la misma densidad de texels en todas las piezas.
+    margin: separación entre islas (fracción del atlas). Con varias piezas debe
+    superar el margen del horneado (bake: 8 px): cada pieza se hornea por separado
+    y su margen puede pisar los texels de otra si está más cerca.
     """
     select_only(objects)
     bpy.ops.object.mode_set(mode='EDIT')
@@ -1039,7 +1042,8 @@ DEFAULT_SHOTS = [
 
 
 def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thumbnail=None,
-                render=True, ao_distance=0.1, compare=None, log=print, bake_hidden=(), studio_scale=1.0):
+                render=True, ao_distance=0.1, compare=None, log=print, bake_hidden=(), studio_scale=1.0,
+                bake_spacing=0.0, uv_margin=0.003):
     """
     Pasos 2–6 del pipeline para un modelo ya construido:
     triangulación de n-gonos, atlas UV, sombreado, bake (AO siempre; rugosidad
@@ -1054,12 +1058,15 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
     compare: función que construye la versión anterior para un render "antes".
     bake_hidden: objetos que no deben tapar los rayos del horneado (p. ej. el
              vidrio de una vitrina: si no, oscurecería la oclusión del interior).
+    bake_spacing: metros que se separan las piezas en X solo durante el horneado
+             (variantes que comparten origen: si no, se darían sombra entre sí).
+    uv_margin: separación entre islas UV (ver unwrap_atlas).
     """
     import time
     started = time.time()
     for obj in [*parts, *screens]:
         triangulate_ngons(obj)
-    unwrap_atlas(parts)
+    unwrap_atlas(parts, margin=uv_margin)
     for obj in parts:
         finish_shading(obj)
 
@@ -1075,6 +1082,8 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
     log(f'Horneando {len(baked)} materiales ({texture_size} px)…')
     for obj in bake_hidden:
         obj.hide_render = True
+    for i, obj in enumerate(parts):
+        obj.location.x += i * bake_spacing
     tex_dir = os.path.join(paths['out'], 'textures')
     ao = bake(parts, baked, new_bake_image(f'{name}_ao', texture_size), 'AO', samples=256,
               filepath=os.path.join(tex_dir, f'{name}_ao.png'), ao_distance=ao_distance)
@@ -1087,6 +1096,8 @@ def build_asset(name, parts, screens, paths, texture_size=1024, shots=None, thum
     if colored:
         color = bake(parts, baked, new_bake_image(f'{name}_color', texture_size, color=True), 'DIFFUSE', samples=16,
                      filepath=os.path.join(tex_dir, f'{name}_color.png'))
+    for i, obj in enumerate(parts):
+        obj.location.x -= i * bake_spacing
     for obj in bake_hidden:
         obj.hide_render = False
     for mat in baked:

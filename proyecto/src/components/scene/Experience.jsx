@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import ShowroomCamera from '../camera/ShowroomCamera.jsx'
 import PlayerControls from '../navigation/PlayerControls.jsx'
 import Lights from './Lights.jsx'
+import Sky from './Sky.jsx'
 import Room from './Room.jsx'
 import Exterior from './Exterior.jsx'
 import ProductDisplay from './ProductDisplay.jsx'
@@ -127,7 +128,8 @@ export default function Experience({
       )}
       {HELPERS_DEBUG && (
         <Suspense fallback={null}>
-          <SceneHelpers />
+          {/* key: el ambiente Día añade la luz del sol */}
+          <SceneHelpers key={lighting} />
         </Suspense>
       )}
       {THUMBNAILS_DEBUG && (
@@ -146,7 +148,8 @@ export default function Experience({
       )}
       <InspectionCamera product={findProductById(inspectedId)} lock={cameraLock} inputEnabled={controlsEnabled} />
       <Lights preset={lighting} />
-      <Room />
+      <Sky preset={lighting} />
+      <Room lighting={lighting} />
       <Exterior />
       <AutomaticDoor state={doorState} sensor={isAvatarMode ? 'physics' : 'camera'} />
       {physicsEnabled && (

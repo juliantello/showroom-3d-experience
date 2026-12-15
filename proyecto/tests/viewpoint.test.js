@@ -91,6 +91,6 @@ test('hay al menos tres ambientes de iluminación válidos', () => {
   for (const preset of Object.values(LIGHTING_PRESETS)) {
     assert.ok(preset.label)
     assert.equal(preset.hemisphere.length, 3)
-    assert.ok(preset.directional.intensity > 0 && preset.environment > 0)
+    assert.ok(preset.panels.intensity > 0 && preset.environment > 0)
   }
 })

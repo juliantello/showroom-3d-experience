@@ -175,7 +175,6 @@ export const AVATAR = {
 export const BUILDING_MODEL = {
   name: 'building',
   panelColor: '#fff6ea',
-  panelIntensity: 1.2,
   ledIntensity: 2,
   floorAnisotropy: 8,
 }
@@ -261,29 +260,53 @@ export const THIRD_PERSON = {
 export const VIEW_TRANSITION_DURATION = 1.1
 
 /**
+ * Luces que proyectan sombra (Lights.jsx). Ambas apuntan al centro de la sala.
+ * - panels: foco bajo el techo, en el centro de los seis paneles. Al ser un punto (y
+ *   no luz paralela) las sombras se abren hacia fuera y se ven al lado de cada objeto.
+ * - sun: solo en el ambiente Día. Sol bajo de atardecer (~21° de altura) frente a la
+ *   fachada; el edificio lo tapa y entra por los vidrios con sombras largas.
+ */
+export const LIGHT_POSITIONS = {
+  panels: [0, 3.8, -0.4],
+  sun: [7, 5.5, 12],
+}
+
+/** Apertura del foco de los paneles (rad): cubre el piso y las paredes; borde suave. */
+export const PANEL_LIGHT = { angle: 1.4, penumbra: 0.6 }
+
+/**
  * Ambientes de iluminación (Wireframe 4).
- * hemisphere: [color cielo, color suelo, intensidad]
- * directional: luz principal con sombras.
+ * hemisphere: [color cielo, color suelo, intensidad], luz de relleno.
+ * panels: luz de los paneles del techo; glow = brillo de los propios paneles (de
+ *   noche están atenuados y destacan las pantallas, los aros y las franjas LED). sun: luz del exterior, o null si no entra.
+ * sky: colores del cielo (Sky.jsx), o null para el fondo oscuro. disc = color del
+ *   disco solar (negro = sin disco).
  * environment: intensidad de los reflejos del mapa de entorno.
  */
 export const LIGHTING_PRESETS = {
   showroom: {
     label: 'Exhibición',
-    hemisphere: ['#ffffff', '#1a1d24', 0.45],
-    directional: { color: '#ffffff', intensity: 2.6 },
-    environment: 1,
+    hemisphere: ['#ffffff', '#6a6e78', 0.45],
+    panels: { color: '#ffffff', intensity: 2.3, glow: 1.2 },
+    sun: null,
+    sky: null,
+    environment: 0.4,
   },
   day: {
     label: 'Día',
-    hemisphere: ['#eaf4ff', '#3a3f48', 0.95],
-    directional: { color: '#fff3dc', intensity: 3.2 },
-    environment: 1.25,
+    hemisphere: ['#dfeaff', '#7a6c62', 0.5],
+    panels: { color: '#ffffff', intensity: 1.3, glow: 1.2 },
+    sun: { color: '#ffa95e', intensity: 4.5 },
+    sky: { zenith: '#5fa4dc', horizon: '#ffdcb5', glow: '#ff9d55', disc: '#fff7e4' },
+    environment: 0.4,
   },
   night: {
     label: 'Noche',
-    hemisphere: ['#5f72a8', '#0b0e14', 0.15],
-    directional: { color: '#9fb4ff', intensity: 0.55 },
-    environment: 0.35,
+    hemisphere: ['#6f86c8', '#1c2238', 0.55],
+    panels: { color: '#ffe2bd', intensity: 0.6, glow: 0.8 },
+    sun: null,
+    sky: { zenith: '#070d20', horizon: '#1c2f5c', glow: '#22386b', disc: '#000000' },
+    environment: 0.16,
   },
 }
 

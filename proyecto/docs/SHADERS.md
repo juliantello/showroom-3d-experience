@@ -9,6 +9,7 @@ escribieron en GLSL sobre el `WebGLRenderer` actual en lugar de migrar a TSL y W
 | --- | --- | --- | --- |
 | Aro del exhibidor | `ShaderMaterial` con vertex y fragment shader propios | `src/shaders/ring.vert.glsl`, `ring.frag.glsl` | En reposo se ve igual que el aro de los Sprint 1-3. Con el producto al alcance del avatar (HU23) «respira» y lo recorre un destello; seleccionado, cambia a ámbar |
 | Halo de proximidad | `ShaderMaterial` con mezcla aditiva sobre un cilindro abierto | `src/shaders/aura.vert.glsl`, `aura.frag.glsl` | Cortina de luz alrededor del producto al alcance, con una línea de escaneo que sube. Refuerza el aviso «Presiona E» |
+| Cielo de Día y Noche | `ShaderMaterial` sobre una esfera que sigue el giro de la cámara y queda en el plano lejano | `src/shaders/sky.vert.glsl`, `sky.frag.glsl`, `scene/Sky.jsx` | De día, atardecer claro: degradado, resplandor y disco solar en la dirección de la luz del sol. De noche, degradado azul noche |
 | Fresnel del vidrio | Inyección de GLSL en el shader estándar de Three.js (`onBeforeCompile`) | `src/shaders/glassFresnel.js`, `src/utils/glassMaterial.js` | Las vitrinas y la puerta reflejan más luz y se ven algo más opacas al mirarlas de canto, como el vidrio real |
 
 `Pedestal.jsx` actualiza los uniforms. La lógica de estados vive en

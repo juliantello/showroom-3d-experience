@@ -6,6 +6,7 @@ import { EXTERIOR_MODEL } from '../../config/sceneConfig.js'
 import { EXTERIOR_SIGN } from '../../data/buildingLayout.js'
 import { modelUrl } from '../../utils/assets.js'
 import { applyAnisotropy } from '../../utils/textureFiltering.js'
+import { tuneFoliage } from '../../utils/foliageMaterial.js'
 import GlbProduct from '../products/GlbProduct.jsx'
 import BrandSign from './store/BrandSign.jsx'
 import ProceduralExterior from './ProceduralExterior.jsx'
@@ -23,6 +24,7 @@ import ProceduralExterior from './ProceduralExterior.jsx'
  * - Losetas y asfalto: filtrado anisótropo (se ven muy de canto).
  * - Losetas oscurecidas con EXTERIOR_MODEL.paversTint: con la luz de la web la
  *   plaza se veía mucho más clara que en los renders de Blender.
+ * - Hojas de setos y árboles: tarjetas con recorte de alfa (utils/foliageMaterial.js).
  * - No proyecta sombras: la luz direccional cubre la sala, no la plaza.
  * El letrero de la fachada sigue aquí (sign.glb, también sin sombra).
  * Respaldo: ProceduralExterior.
@@ -48,7 +50,9 @@ export default function Exterior() {
       // setScalar (no multiplicar): el material está en la caché de useGLTF y se
       // vuelve a pasar por aquí en cada montaje.
       model.traverse((object) => {
-        if (object.isMesh && object.material.name === 'Pavers') object.material.color.setScalar(EXTERIOR_MODEL.paversTint)
+        if (!object.isMesh) return
+        if (object.material.name === 'Pavers') object.material.color.setScalar(EXTERIOR_MODEL.paversTint)
+        if (object.material.name === 'Leaves') tuneFoliage(object.material, anisotropy)
       })
     },
     [gl],

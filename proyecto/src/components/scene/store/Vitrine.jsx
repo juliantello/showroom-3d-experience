@@ -17,9 +17,7 @@ import Shelf from './Shelf.jsx'
  *   carga solo cuando la vitrina ya está (children de GlbProduct). No proyecta
  *   sombra (H11): el mueble ya lo sombrea y la oclusión viene horneada; así el
  *   pase de sombras dibuja 84 000 triángulos y 21 draw calls menos por fotograma.
- * - El mueble tampoco proyecta sombra: va contra la pared y la luz direccional
- *   entra por la derecha y por delante (el edificio no proyecta sombras), así que
- *   la de la vitrina de audio caía en el suelo de la sala (ver Lights.jsx).
+ * - El mueble sí proyecta sombra, sobre la pared y el piso (el vidrio, no).
  * - Respaldo: la estantería procedural de los Sprint 1-2 (Shelf.jsx).
  */
 const MATERIALS = { Glass: createGlassMaterial }
@@ -39,8 +37,7 @@ export default function Vitrine({ position, rotationY, theme }) {
         name="vitrine"
         screens={SIGN_SCREENS[theme]}
         materials={MATERIALS}
-        castShadow={false}
-        fallback={<Shelf castShadow={false} />}
+        fallback={<Shelf />}
       >
         <GlbProduct name={`stock-${theme}`} fallback={null} castShadow={false} />
       </GlbProduct>
