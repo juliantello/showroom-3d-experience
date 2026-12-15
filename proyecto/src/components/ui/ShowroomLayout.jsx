@@ -1,27 +1,19 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { APP_INFO } from '../../data/appInfo.js'
 import { findProductById } from '../../data/products.js'
-import { DEFAULT_LIGHTING, DEFAULT_MODE, DEFAULT_VIEWPOINT, EXPERIENCE_MODES, VIEWPOINTS } from '../../config/sceneConfig.js'
+import { DEFAULT_VIEWPOINT, EXPERIENCE_MODES, VIEWPOINTS } from '../../config/sceneConfig.js'
 import { useShowroomSound } from '../../hooks/useShowroomSound.js'
 import { useActionKeys } from '../../hooks/useActionKeys.js'
 import { interactAction } from '../../utils/productProximity.js'
 import { cancelAction, inspectAction } from '../../utils/inspectionCamera.js'
 import { matcapToggle } from '../../utils/matcapSwap.js'
+import { loadSettings, saveSettings } from '../../utils/settingsStorage.js'
 import ShowroomCanvas from '../scene/ShowroomCanvas.jsx'
 import ControlsHelp from './ControlsHelp.jsx'
 import InteractionPrompt from './InteractionPrompt.jsx'
 import ProductPanel from './ProductPanel.jsx'
 import SettingsDialog from './SettingsDialog.jsx'
 import './ShowroomLayout.css'
-
-const DEFAULT_SETTINGS = {
-  lighting: DEFAULT_LIGHTING,
-  viewpoint: DEFAULT_VIEWPOINT,
-  // S4c: activado por defecto. Los navegadores exigen un gesto del usuario antes de
-  // reproducir audio: el clic en «Entrar» de la bienvenida ya lo es.
-  sound: true,
-  mode: DEFAULT_MODE, // modo de recorrido (ver sceneConfig.EXPERIENCE_MODES)
-}
 
 /**
  * Vista principal (Wireframes 2, 3 y 4).
@@ -42,11 +34,14 @@ export default function ShowroomLayout({ onExit }) {
   const [inspectRequested, setInspectRequested] = useState(false)
   // Vista «Ver forma» (matcap, S4c): solo durante la inspección; se apaga al salir de ella.
   const [matcapRequested, setMatcapRequested] = useState(false)
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState(() => loadSettings())
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Se incrementa en cada reinicio para que la cámara vuelva a la entrada
   // aunque el punto de vista elegido ya sea "entrada".
   const [resetToken, setResetToken] = useState(0)
+
+  // La configuración se guarda en el navegador y se recupera al recargar.
+  useEffect(() => saveSettings(settings), [settings])
 
   const selectedProduct = findProductById(selectedId)
   const viewpoint = VIEWPOINTS[settings.viewpoint]

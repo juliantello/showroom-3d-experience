@@ -12,7 +12,7 @@ import ProductProximity from '../avatar/ProductProximity.jsx'
 import InspectionCamera from '../camera/InspectionCamera.jsx'
 import { isInsideStore } from '../../data/buildingLayout.js'
 import { findProductById, PRODUCTS } from '../../data/products.js'
-import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
+import { DEFAULT_MODE, DEFAULT_VIEWPOINT, EXPERIENCE_MODES, VIEWPOINTS } from '../../config/sceneConfig.js'
 import { HELPERS_DEBUG, PERF_DEBUG, PHYSICS_DEBUG, THUMBNAILS_DEBUG } from '../../config/debug.js'
 import { createDoorState } from '../../utils/automaticDoor.js'
 import { loadAvatarController, loadDoorColliders, loadPhysicsLayer } from '../../loaders.js'
@@ -45,7 +45,8 @@ preloadAvatar()
  *
  * Si el usuario cambia a Vista libre durante la sesión, la cámara está donde
  * la dejó el avatar (quizá fuera de la sala): PlayerControls viaja entonces
- * a la perspectiva elegida (travelOnMount).
+ * a la perspectiva elegida (travelOnMount). También al entrar con una perspectiva
+ * guardada distinta de la Entrada (settingsStorage.js).
  *
  * Puerta automática (H7): la parte visible está siempre montada; en el modo
  * avatar la abre el sensor de Rapier (DoorColliders, que también mueve los
@@ -139,7 +140,7 @@ export default function Experience({
           viewpoint={viewpoint}
           resetToken={resetToken}
           inputEnabled={controlsEnabled}
-          travelOnMount={modeChanged}
+          travelOnMount={modeChanged || viewpoint !== VIEWPOINTS[DEFAULT_VIEWPOINT]}
           cameraLock={cameraLock}
         />
       )}

@@ -112,10 +112,11 @@ export default function SettingsDialog({ open, settings, onChange, onRestart, on
             <input
               type="checkbox"
               role="switch"
+              aria-label="Sonido"
               checked={settings.sound}
               onChange={(event) => onChange({ sound: event.target.checked })}
             />
-            <span>Música ambiental, aviso al seleccionar y sonido de la TV</span>
+            <span>{settings.sound ? 'Activado' : 'Desactivado'}</span>
           </label>
         </fieldset>
 
