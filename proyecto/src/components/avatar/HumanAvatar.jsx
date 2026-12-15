@@ -3,6 +3,7 @@ import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { LoopRepeat } from 'three'
 import { AVATAR_MODEL, NAVIGATION } from '../../config/sceneConfig.js'
+import { applyAvatarOpacity } from '../../utils/avatarFade.js'
 import { damp, walkTimeScale, walkWeight } from '../../utils/avatarAnimation.js'
 import { assetUrl, modelUrl } from '../../utils/assets.js'
 import ModelErrorBoundary from '../products/ModelErrorBoundary.jsx'
@@ -35,12 +36,10 @@ function AvatarModel({ motion, onLoad }) {
       object.raycast = ignoreRaycast
       // La caja de la malla es la de la pose de reposo; los brazos se salen al caminar.
       object.frustumCulled = false
-      // Los materiales están en la caché del GLB: se restauran por si quedaron
-      // semitransparentes al desmontar (cambio de modo con la cámara cerca).
-      object.material.opacity = 1
-      object.material.transparent = false
-      object.material.depthWrite = true
     })
+    // Los materiales están en la caché del GLB: se restauran por si quedaron
+    // semitransparentes al desmontar (cambio de modo con la cámara cerca).
+    applyAvatarOpacity(scene, 1)
     onLoad?.()
   }, [scene, onLoad])
 

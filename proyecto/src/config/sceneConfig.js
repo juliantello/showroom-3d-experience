@@ -249,7 +249,7 @@ export const THIRD_PERSON = {
   collisionRadius: 0.2,
   minDistance: 0.15,
   releaseDamping: 4,
-  fade: { start: 1.2, end: 0.6, minOpacity: 0.25 },
+  fade: { start: 1.1, end: 0.8, minOpacity: 0 },
 }
 
 /** Duración (s) de la transición suave entre puntos de vista. */
@@ -319,7 +319,8 @@ export const INTERACTION = {
  *   la cámara nunca baja del punto que mira (ni atraviesa exhibidor o mostrador).
  * - zoomRange: [mínimo, máximo] como múltiplos de product.inspect.distance.
  * - zoomSensitivity: cambio de distancia por unidad de rueda (exponencial).
- * - avatarOpacity: el avatar se vuelve semitransparente para no tapar el producto.
+ * - avatarFade: duración (s) del desvanecido del avatar, que se oculta para no tapar
+ *   el producto, y de su reaparición al volver.
  */
 export const INSPECTION = {
   transition: 0.8,
@@ -328,7 +329,7 @@ export const INSPECTION = {
   maxPitch: 1.25,
   zoomRange: [0.6, 1.6],
   zoomSensitivity: 0.0015,
-  avatarOpacity: 0.25,
+  avatarFade: 0.3,
 }
 
 /**

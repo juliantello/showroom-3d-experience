@@ -63,6 +63,7 @@ Se agregan a la URL, por ejemplo `http://localhost:5173/?perf`.
 
 | Parámetro | Muestra |
 | --------- | ------- |
+| `?miniaturas` | Publica `__productThumbnail(id)` en la consola, para regenerar las miniaturas (ver [blender/README.md](blender/README.md)) |
 | `?perf` | Panel de rendimiento: fps, ms, draw calls, triángulos y memoria |
 | `?fisica` | Colliders de Rapier |
 | `?helpers` | Ejes, rejilla, colliders, zonas de interacción, sensor de la puerta y ayudantes de luz y sombra |

@@ -62,10 +62,12 @@ Cycles usa la GPU (OptiX/CUDA) si existe; si no, la CPU.
    color). Las piezas de `bake_hidden` (el vidrio) se ocultan para no oscurecer la oclusión.
 6. **Exportación glTF/GLB** con texturas WebP, tangentes y **compresión Draco** de la geometría
    (la cámara pasó de 1,4 MB a 0,64 MB). La web sirve el decodificador desde `public/draco/`.
-7. **Evidencias.** Renders con encuadre automático (`framed_shot`), miniatura con fondo transparente
-   y sombra (*shadow catcher*) y despliegue UV dibujado sobre la AO. La miniatura se renderiza a
-   640 px en `renders/` y `export_thumbnail` guarda la copia web en WebP de 360 px (la interfaz la
-   muestra como máximo a 180 px CSS, 360 px en pantallas de densidad 2).
+7. **Evidencias.** Renders con encuadre automático (`framed_shot`) y despliegue UV dibujado sobre la AO.
+8. **Miniaturas.** Se capturan de la escena web, para que la imagen del panel y de la bienvenida coincida
+   con el producto exhibido (mismas pantallas, materiales y luz). Al cambiar un producto: abrir la web con
+   `?miniaturas`, ejecutar en la consola `__productThumbnail('laptop')` (devuelve un PNG de 640 px como
+   data URL), guardarlo en `renders/<producto>_miniatura.png` y ejecutar `npm run model:thumbnails`, que
+   crea la copia WebP de 360 px.
 
 ## Productos
 

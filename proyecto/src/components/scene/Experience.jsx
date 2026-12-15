@@ -1,4 +1,5 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState } from 'react'
+import { useThree } from '@react-three/fiber'
 import ShowroomCamera from '../camera/ShowroomCamera.jsx'
 import PlayerControls from '../navigation/PlayerControls.jsx'
 import Lights from './Lights.jsx'
@@ -9,9 +10,10 @@ import StoreDecor from './store/StoreDecor.jsx'
 import AutomaticDoor from './door/AutomaticDoor.jsx'
 import ProductProximity from '../avatar/ProductProximity.jsx'
 import InspectionCamera from '../camera/InspectionCamera.jsx'
+import { isInsideStore } from '../../data/buildingLayout.js'
 import { findProductById, PRODUCTS } from '../../data/products.js'
 import { DEFAULT_MODE, EXPERIENCE_MODES } from '../../config/sceneConfig.js'
-import { HELPERS_DEBUG, PERF_DEBUG, PHYSICS_DEBUG } from '../../config/debug.js'
+import { HELPERS_DEBUG, PERF_DEBUG, PHYSICS_DEBUG, THUMBNAILS_DEBUG } from '../../config/debug.js'
 import { createDoorState } from '../../utils/automaticDoor.js'
 import { loadAvatarController, loadDoorColliders, loadPhysicsLayer } from '../../loaders.js'
 import { preloadAvatar } from './preloads.js'
@@ -24,6 +26,8 @@ const DoorColliders = lazy(loadDoorColliders)
 const PerfOverlay = lazy(() => import('../debug/PerfOverlay.jsx'))
 // Ayudantes de Three.js (?helpers, S4c): también fuera del paquete normal.
 const SceneHelpers = lazy(() => import('../debug/SceneHelpers.jsx'))
+// Miniaturas de los productos (?miniaturas).
+const ThumbnailStudio = lazy(() => import('../debug/ThumbnailStudio.jsx'))
 
 // El GLB del avatar empieza a bajar con la escena, en paralelo con Rapier (H11).
 preloadAvatar()
@@ -64,6 +68,9 @@ preloadAvatar()
  * S4c: soundEnabled llega a la TV con el video promocional (sonido 3D); onSelect
  * y selectedId, al quiosco HTML del mostrador; matcapId es el producto que se
  * dibuja con el matcap «Ver forma» durante la inspección. ?helpers monta SceneHelpers.
+ *
+ * Los productos (y el quiosco) solo responden al puntero con el visitante dentro de
+ * la tienda: la fachada es de vidrio y desde la plaza se ven, pero no se seleccionan.
  */
 export default function Experience({
   selectedId,
@@ -96,6 +103,19 @@ export default function Experience({
     setModeChanged(true)
   }
 
+  // El visitante es el avatar o, en Vista libre, la cámara.
+  const getState = useThree((state) => state.get)
+  const canInteract = useCallback(
+    () => isInsideStore(isAvatarMode ? avatarPosition.current : getState().camera.position),
+    [isAvatarMode, getState],
+  )
+  const selectFromInside = useCallback(
+    (id) => {
+      if (canInteract()) onSelect(id)
+    },
+    [canInteract, onSelect],
+  )
+
   return (
     <>
       <ShowroomCamera />
@@ -107,6 +127,11 @@ export default function Experience({
       {HELPERS_DEBUG && (
         <Suspense fallback={null}>
           <SceneHelpers />
+        </Suspense>
+      )}
+      {THUMBNAILS_DEBUG && (
+        <Suspense fallback={null}>
+          <ThumbnailStudio />
         </Suspense>
       )}
       {mode === EXPERIENCE_MODES.free && (
@@ -142,7 +167,7 @@ export default function Experience({
       )}
       <StoreDecor
         selectedId={selectedId}
-        onSelect={onSelect}
+        onSelect={selectFromInside}
         soundEnabled={soundEnabled}
         avatarPositionRef={isAvatarMode ? avatarPosition : null}
       />
@@ -151,7 +176,8 @@ export default function Experience({
           key={product.id}
           product={product}
           isSelected={product.id === selectedId}
-          onSelect={onSelect}
+          onSelect={selectFromInside}
+          canInteract={canInteract}
           animationPhase={index * 2.1}
           spinOnSelect={!isAvatarMode && !inspectedId}
           reactionToken={isAvatarMode && product.id === selectedId ? selectionToken : 0}

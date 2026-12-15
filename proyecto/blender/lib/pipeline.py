@@ -1185,16 +1185,19 @@ def thumbnail_paths(here, name):
             os.path.join(project, 'public', 'images', 'products', f'{name}.webp'))
 
 
-def product_paths(here, name, thumbnail=None):
-    """Rutas estándar de un producto a partir de la carpeta blender/."""
+def product_paths(here, name):
+    """
+    Rutas estándar de un producto a partir de la carpeta blender/.
+
+    No incluye la miniatura: desde el 2026-12-15 se captura de la escena web
+    (?miniaturas) para que coincida con el producto exhibido; un render de
+    Blender la sobrescribiría con otra pantalla y otra luz.
+    """
     project = os.path.dirname(here)
-    master, web = thumbnail_paths(here, thumbnail or name)
     return dict(
         glb=os.path.join(project, 'public', 'models', f'{name}.glb'),
         out=os.path.join(here, 'out'),
         renders=os.path.join(here, 'renders'),
-        thumbnail=master,
-        thumbnail_web=web,
     )
 
 

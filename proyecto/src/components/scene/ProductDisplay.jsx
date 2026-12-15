@@ -33,6 +33,8 @@ const CLICK_DRAG_TOLERANCE = 4
  *   halo del exhibidor (shaders propios) lo señalan junto al aviso de la E.
  * - matcap (S4c): vista «Ver forma» de la inspección; el producto (no el
  *   exhibidor) se dibuja con el matcap de arcilla hasta que se desactiva.
+ * canInteract(): false con el visitante fuera de la tienda; el producto no se resalta
+ *   (onSelect aplica la misma regla, ver Experience).
  */
 
 // El matcap pesa 3 KB: se precarga para que la tecla M responda al instante.
@@ -61,6 +63,7 @@ export default function ProductDisplay({
   reactionToken = 0,
   isNearby = false,
   matcap = false,
+  canInteract = () => true,
 }) {
   const ProductModel = PRODUCT_COMPONENTS[product.type]
   const productRef = useRef(null)
@@ -83,7 +86,7 @@ export default function ProductDisplay({
 
   const handlePointerOver = (event) => {
     event.stopPropagation()
-    setHovered(true)
+    if (canInteract()) setHovered(true)
   }
 
   const highlight = ringState({ selected: isSelected, nearby: isNearby, hovered })
@@ -102,7 +105,7 @@ export default function ProductDisplay({
         highlight={highlight}
       />
 
-      <group ref={productRef} position-y={pedestal.height}>
+      <group ref={productRef} name={`Producto-${product.id}`} position-y={pedestal.height}>
         <AnimatedProduct baseRotationY={product.rotationY} isSelected={isSelected && spinOnSelect} phase={animationPhase}>
           {ProductModel && <ProductModel reactionToken={reactionToken} />}
         </AnimatedProduct>

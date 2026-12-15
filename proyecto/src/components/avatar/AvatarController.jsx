@@ -4,6 +4,7 @@ import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
 import { AVATAR, INSPECTION, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
 import { approachVelocity, dampAngle, hasFallen, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
+import { applyAvatarOpacity, nextAvatarOpacity } from '../../utils/avatarFade.js'
 import HumanAvatar from './HumanAvatar.jsx'
 import { useThirdPersonCamera } from './useThirdPersonCamera.js'
 
@@ -41,7 +42,7 @@ const spawnTranslation = () => {
  * positionRef (opcional): recibe en cada frame la posición de los pies
  *   ({x, y, z}); la usa la detección de productos cercanos (ProductProximity).
  * cameraLock (opcional): ref; mientras es true la cámara la mueve la inspección
- *   del producto (H10) y el avatar se vuelve semitransparente para no taparlo.
+ *   del producto (H10) y el avatar se desvanece hasta ocultarse para no taparlo.
  */
 export default function AvatarController({
   inputEnabled = true,
@@ -64,9 +65,10 @@ export default function AvatarController({
     discardInput: discardCameraInput,
   } = useThirdPersonCamera(inputEnabled)
   const opacity = useRef(1)
+  const appliedOpacity = useRef(1)
   // Al cargar el modelo se fuerza a aplicar la opacidad actual a sus materiales.
   const handleModelLoad = useCallback(() => {
-    opacity.current = -1
+    appliedOpacity.current = -1
   }, [])
 
   // Controlador de personaje: se crea con el mundo y se libera al desmontar.
@@ -151,13 +153,19 @@ export default function AvatarController({
     if (visual.current) visual.current.rotation.y = m.yaw
 
     // Cámara en tercera persona y transparencia del avatar si la cámara está cerca.
-    // Durante la inspección (H10) la cámara es de InspectionCamera.
+    // Durante la inspección (H10) la cámara es de InspectionCamera y el avatar se oculta.
     const inspecting = Boolean(cameraLock?.current)
     if (inspecting) discardCameraInput()
-    const nextOpacity = inspecting ? INSPECTION.avatarOpacity : updateCamera(camera, next, delta, capsule)
-    if (Math.abs(nextOpacity - opacity.current) > 0.01 && visual.current) {
-      setGroupOpacity(visual.current, nextOpacity)
-      opacity.current = nextOpacity
+    const target = inspecting ? 0 : updateCamera(camera, next, delta, capsule)
+    opacity.current = nextAvatarOpacity(opacity.current, {
+      hidden: inspecting,
+      target,
+      delta,
+      duration: INSPECTION.avatarFade,
+    })
+    if (opacity.current !== appliedOpacity.current && visual.current) {
+      applyAvatarOpacity(visual.current, opacity.current)
+      appliedOpacity.current = opacity.current
     }
   })
 
@@ -180,19 +188,4 @@ export default function AvatarController({
       </group>
     </RigidBody>
   )
-}
-
-/** Opacidad de todas las mallas del avatar (transparente solo cuando hace falta). */
-function setGroupOpacity(group, opacity) {
-  const transparent = opacity < 0.999
-  group.traverse((object) => {
-    if (!object.isMesh) return
-    const material = object.material
-    material.opacity = opacity
-    if (material.transparent !== transparent) {
-      material.transparent = transparent
-      material.depthWrite = !transparent
-      material.needsUpdate = true
-    }
-  })
 }
