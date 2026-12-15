@@ -41,9 +41,7 @@ const TV_SCREENS = Object.fromEntries(
  * Desde el S4c la TV de PROMO_VIDEO.screenId muestra el video promocional con
  * sonido 3D (PromoTv); soundEnabled es la opción «Sonido» de Configuración.
  *
- * Las TV no proyectan sombra: van pegadas a la pared y la luz direccional entra
- * por la pared derecha (el edificio no proyecta sombras), así que la sombra de
- * esa TV caía suelta en el suelo, lejos de la pared (ver Lights.jsx).
+ * Las TV proyectan sombra sobre su pared (ver Lights.jsx).
  */
 export default function AdScreen({ screen, soundEnabled = false }) {
   const { height, depth } = AD_SCREEN_SIZE
@@ -59,7 +57,7 @@ export default function AdScreen({ screen, soundEnabled = false }) {
         <PromoTv soundEnabled={soundEnabled} fallback={fallback} />
       ) : (
         <group position={[0, -height / 2, -depth / 2]}>
-          <GlbProduct name="tv" screens={TV_SCREENS[screen.id]} castShadow={false} fallback={fallback} />
+          <GlbProduct name="tv" screens={TV_SCREENS[screen.id]} fallback={fallback} />
         </group>
       )}
     </group>

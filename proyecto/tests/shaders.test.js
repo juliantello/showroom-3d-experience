@@ -54,6 +54,7 @@ test('approach suaviza sin depender de los fps y llega exactamente al objetivo',
 for (const [name, uniforms] of [
   ['ring', RING_UNIFORMS],
   ['aura', AURA_UNIFORMS],
+  ['sky', ['uZenith', 'uHorizon', 'uGlow', 'uDisc', 'uSun']],
 ]) {
   test(`${name}.*.glsl: uniforms, varyings y salida en sRGB`, () => {
     const vertex = glsl(`${name}.vert.glsl`)
@@ -62,7 +63,7 @@ for (const [name, uniforms] of [
     assert.match(vertex, /gl_Position\s*=/)
     assert.match(fragment, /void main\(\)/)
     assert.match(fragment, /gl_FragColor\s*=/)
-    assert.deepEqual(declared(fragment, 'uniform').sort(), [...uniforms].sort(), 'uniforms que actualiza Pedestal.jsx')
+    assert.deepEqual(declared(fragment, 'uniform').sort(), [...uniforms].sort(), 'uniforms que define su componente')
     assert.deepEqual(declared(fragment, 'varying').sort(), declared(vertex, 'varying').sort(), 'varyings del vertex al fragment')
     assert.match(fragment, /#include <colorspace_fragment>/)
   })

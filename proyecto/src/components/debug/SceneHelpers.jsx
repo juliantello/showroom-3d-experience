@@ -46,7 +46,7 @@ function Outline({ shape }) {
 }
 
 /**
- * Luz principal (Lights.jsx): DirectionalLightHelper y CameraHelper de su cámara
+ * Luces con sombra (Lights.jsx): DirectionalLightHelper / SpotLightHelper y CameraHelper de su cámara
  * de sombras, que muestra el volumen que cubre el mapa de sombras (SHADOW_EXTENT).
  */
 function LightHelpers() {
@@ -55,12 +55,16 @@ function LightHelpers() {
 
   // En un efecto: durante el render la luz aún no está en la escena.
   useEffect(() => {
-    let light = null
+    const lights = []
     scene.traverse((object) => {
-      if (!light && object.isDirectionalLight && object.castShadow) light = object
+      if (object.isLight && object.castShadow) lights.push(object)
     })
-    if (!light) return undefined
-    const created = [new THREE.DirectionalLightHelper(light, 1, '#ffd166'), new THREE.CameraHelper(light.shadow.camera)]
+    const created = lights.flatMap((light) => [
+      light.isSpotLight
+        ? new THREE.SpotLightHelper(light, '#ffd166')
+        : new THREE.DirectionalLightHelper(light, 1, '#ffd166'),
+      new THREE.CameraHelper(light.shadow.camera),
+    ])
     created.forEach((helper) => {
       helper.raycast = noRaycast
       scene.add(helper)
@@ -75,7 +79,6 @@ function LightHelpers() {
     }
   }, [scene])
 
-  // La luz puede cambiar con el ambiente elegido en Configuración.
   useFrame(() => helpers.current.forEach((helper) => helper.update()))
   return null
 }

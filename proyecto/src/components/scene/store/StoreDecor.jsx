@@ -17,7 +17,7 @@ import { AD_SCREENS, SHELVES } from '../../../data/storeLayout.js'
 export default function StoreDecor({ selectedId = null, onSelect, soundEnabled = false, avatarPositionRef = null }) {
   return (
     <group>
-      <BrandSign />
+      <BrandSign castShadow />
       <Counter selectedId={selectedId} onSelect={onSelect} avatarPositionRef={avatarPositionRef} />
       {SHELVES.map((shelf) => (
         <Vitrine key={shelf.id} position={shelf.position} rotationY={shelf.rotationY} theme={shelf.theme} />
