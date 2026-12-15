@@ -30,6 +30,15 @@ export function walkTimeScale(speed, cycleSpeed, minScale = 0) {
   return Math.max(speed / cycleSpeed, minScale)
 }
 
+/**
+ * Peso máximo de Walk (0..1) para que los pies no atraviesen un obstáculo: el
+ * alcance crece con el peso desde `idle` hasta `stride`, y no puede superar la
+ * distancia libre desde el eje del avatar (`clearance`).
+ */
+export function strideLimit(clearance, idle, stride) {
+  return Math.min(Math.max((clearance - idle) / (stride - idle), 0), 1)
+}
+
 /** Suavizado exponencial de un valor (independiente de los FPS). */
 export function damp(current, target, lambda, delta) {
   return current + (target - current) * (1 - Math.exp(-lambda * delta))

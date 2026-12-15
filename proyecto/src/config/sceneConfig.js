@@ -141,6 +141,7 @@ export const MODE_OPTIONS = {
  * - spawn: posición de los pies y orientación inicial (yaw 0 = mirando hacia -Z,
  *   la misma convención que la cámara). Empieza en la acera, frente a la entrada.
  * - radius / halfHeight: cápsula de colisión; altura total = 2 · (halfHeight + radius).
+ *   El radio cubre las manos y los pies en reposo (AVATAR_MODEL.reach.idle).
  * - skin: separación que mantiene el controlador de personaje con los obstáculos.
  * - walkSpeed: velocidad al caminar; 1,6 m/s desde el H6 (antes 2,2), la del ciclo
  *   Walk del avatar humano (AVATAR_MODEL.walkCycleSpeed): así los pies no patinan.
@@ -150,8 +151,8 @@ export const MODE_OPTIONS = {
  */
 export const AVATAR = {
   spawn: { position: [0, 0.05, 9], yaw: 0 },
-  radius: 0.3,
-  halfHeight: 0.55,
+  radius: 0.34,
+  halfHeight: 0.51,
   skin: 0.02,
   walkSpeed: 1.6,
   acceleration: 10,
@@ -218,6 +219,9 @@ export const EXTERIOR_MODEL = {
  * - blend: Walk pesa 0 por debajo de idleBelow y 1 por encima de walkAbove (m/s);
  *   damping suaviza el cambio de peso.
  * - minWalkTimeScale: el paso no se congela al arrancar o frenar.
+ * - reach: alcance (m) medido en el modelo desde su eje: en reposo, y de los pies
+ *   hacia delante y hacia atrás con el paso completo. Con un obstáculo cerca se
+ *   acorta el paso para que no lo atraviesen (strideLimit).
  */
 export const AVATAR_MODEL = {
   name: 'avatar',
@@ -225,6 +229,7 @@ export const AVATAR_MODEL = {
   walkCycleSpeed: 1.6,
   blend: { idleBelow: 0.1, walkAbove: 0.8, damping: 12 },
   minWalkTimeScale: 0.45,
+  reach: { idle: 0.32, front: 0.67, back: 0.49 },
 }
 
 /**
@@ -249,7 +254,7 @@ export const THIRD_PERSON = {
   collisionRadius: 0.2,
   minDistance: 0.15,
   releaseDamping: 4,
-  fade: { start: 1.2, end: 0.6, minOpacity: 0.25 },
+  fade: { start: 1.1, end: 0.8, minOpacity: 0 },
 }
 
 /** Duración (s) de la transición suave entre puntos de vista. */
@@ -319,7 +324,8 @@ export const INTERACTION = {
  *   la cámara nunca baja del punto que mira (ni atraviesa exhibidor o mostrador).
  * - zoomRange: [mínimo, máximo] como múltiplos de product.inspect.distance.
  * - zoomSensitivity: cambio de distancia por unidad de rueda (exponencial).
- * - avatarOpacity: el avatar se vuelve semitransparente para no tapar el producto.
+ * - avatarFade: duración (s) del desvanecido del avatar, que se oculta para no tapar
+ *   el producto, y de su reaparición al volver.
  */
 export const INSPECTION = {
   transition: 0.8,
@@ -328,7 +334,7 @@ export const INSPECTION = {
   maxPitch: 1.25,
   zoomRange: [0.6, 1.6],
   zoomSensitivity: 0.0015,
-  avatarOpacity: 0.25,
+  avatarFade: 0.3,
 }
 
 /**

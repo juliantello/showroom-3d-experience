@@ -20,3 +20,9 @@ export const PERF_DEBUG = params.has('perf')
  *   cámara de su mapa de sombras. Se combina con los demás: ?helpers&perf.
  */
 export const HELPERS_DEBUG = params.has('helpers')
+
+/**
+ * - ?miniaturas: publica `window.__productThumbnail(id)`, que dibuja la miniatura de un
+ *   producto tal como se ve en la escena (ver components/debug/ThumbnailStudio.jsx).
+ */
+export const THUMBNAILS_DEBUG = params.has('miniaturas')

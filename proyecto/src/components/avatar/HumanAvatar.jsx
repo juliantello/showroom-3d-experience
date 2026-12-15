@@ -3,6 +3,7 @@ import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { LoopRepeat } from 'three'
 import { AVATAR_MODEL, NAVIGATION } from '../../config/sceneConfig.js'
+import { applyAvatarOpacity } from '../../utils/avatarFade.js'
 import { damp, walkTimeScale, walkWeight } from '../../utils/avatarAnimation.js'
 import { assetUrl, modelUrl } from '../../utils/assets.js'
 import ModelErrorBoundary from '../products/ModelErrorBoundary.jsx'
@@ -35,12 +36,10 @@ function AvatarModel({ motion, onLoad }) {
       object.raycast = ignoreRaycast
       // La caja de la malla es la de la pose de reposo; los brazos se salen al caminar.
       object.frustumCulled = false
-      // Los materiales están en la caché del GLB: se restauran por si quedaron
-      // semitransparentes al desmontar (cambio de modo con la cámara cerca).
-      object.material.opacity = 1
-      object.material.transparent = false
-      object.material.depthWrite = true
     })
+    // Los materiales están en la caché del GLB: se restauran por si quedaron
+    // semitransparentes al desmontar (cambio de modo con la cámara cerca).
+    applyAvatarOpacity(scene, 1)
     onLoad?.()
   }, [scene, onLoad])
 
@@ -67,7 +66,9 @@ function AvatarModel({ motion, onLoad }) {
     const { blend, walkCycleSpeed, minWalkTimeScale } = AVATAR_MODEL
     const delta = Math.min(rawDelta, NAVIGATION.maxFrameDelta)
     const speed = Math.hypot(motion.current.vx, motion.current.vz)
-    weight.current = damp(weight.current, walkWeight(speed, blend), blend.damping, delta)
+    // El límite del paso se aplica sin suavizar: el pie no debe llegar al obstáculo.
+    const smoothed = damp(weight.current, walkWeight(speed, blend), blend.damping, delta)
+    weight.current = Math.min(smoothed, motion.current.strideLimit)
     walk.setEffectiveWeight(weight.current)
     idle.setEffectiveWeight(1 - weight.current)
     walk.setEffectiveTimeScale(walkTimeScale(speed, walkCycleSpeed, minWalkTimeScale))
@@ -77,7 +78,8 @@ function AvatarModel({ motion, onLoad }) {
 }
 
 /**
- * Avatar del modo recorrido. motion: ref con { vx, vz } (m/s) del controlador.
+ * Avatar del modo recorrido. motion: ref del controlador con la
+ * velocidad real { vx, vz } (m/s) y strideLimit (peso máximo de Walk, 0..1).
  * Mientras carga, o si el GLB falla, se ve la cápsula provisional del H4.
  * onLoad: se llama cuando el modelo está listo (debe ser estable).
  */

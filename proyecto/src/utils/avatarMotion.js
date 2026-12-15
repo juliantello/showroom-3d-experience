@@ -45,6 +45,16 @@ export function approachVelocity(velocity, target, acceleration, deceleration, d
   return { x: velocity.x + dx * k, z: velocity.z + dz * k }
 }
 
+/**
+ * Dirección hacia la que debe mirar el avatar: la del movimiento real (al deslizarse
+ * junto a una pared mira a lo largo de ella). Si está casi detenido contra un
+ * obstáculo, la deseada. Devuelve null si no hay ninguna (conserva su orientación).
+ */
+export function facingDirection(actual, wanted, { minActual, minWanted }) {
+  if (Math.hypot(actual.x, actual.z) > minActual) return actual
+  return Math.hypot(wanted.x, wanted.z) > minWanted ? wanted : null
+}
+
 /** Yaw que orienta el frente del avatar (-Z local) hacia la dirección { x, z }. */
 export function yawFromDirection(x, z) {
   return Math.atan2(-x, -z)

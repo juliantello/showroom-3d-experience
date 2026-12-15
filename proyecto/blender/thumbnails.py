@@ -5,7 +5,8 @@ Ejecutar desde proyecto/:
     npm run model:thumbnails
 
 Convierte los originales PNG de 640 px (blender/renders/<producto>_miniatura.png,
-los genera build_asset al modelar cada producto) en las copias que usa la web:
+capturados de la escena web con ?miniaturas, ver
+src/components/debug/ThumbnailStudio.jsx) en las copias que usa la web:
 public/images/products/<producto>.webp, de 360 px y con transparencia.
 La bienvenida y el panel las muestran como máximo a 180 px CSS, es decir 360 px
 en pantallas de densidad 2; los PNG originales pesaban ~250 KB cada uno.

@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ENTRANCE, ROOM } from '../src/config/sceneConfig.js'
-import { CANOPY, EXTERIOR_SIGN, FACADE_Z, FRONT_WALL_Z, SIDEWALK, WALLS } from '../src/data/buildingLayout.js'
+import { AVATAR, CAMERA, ENTRANCE, ROOM, VIEWPOINTS } from '../src/config/sceneConfig.js'
+import { CANOPY, EXTERIOR_SIGN, FACADE_Z, FRONT_WALL_Z, isInsideStore, SIDEWALK, WALLS } from '../src/data/buildingLayout.js'
+import { PRODUCTS } from '../src/data/products.js'
 import { AD_SCREENS, AD_SCREEN_SIZE } from '../src/data/storeLayout.js'
 import { ROOM_LIMITS, resolveMovement } from '../src/utils/collision.js'
 
@@ -58,4 +59,13 @@ test('la acera empieza en la fachada y la marquesina queda sobre la entrada', ()
 test('el modo libre (Sprint 1-2) sigue sin poder salir por la entrada', () => {
   const p = resolveMovement(0, FRONT_WALL_Z + 2)
   assert.ok(p.z <= ROOM_LIMITS.z + EPS)
+})
+
+test('los productos solo se pueden seleccionar con el visitante dentro de la tienda', () => {
+  const at = ([x, , z]) => ({ x, z })
+  assert.equal(isInsideStore(at(AVATAR.spawn.position)), false, 'inicio del avatar, en la plaza')
+  assert.equal(isInsideStore(at(VIEWPOINTS.exterior.position)), false, 'Vista exterior')
+  assert.equal(isInsideStore(null), false, 'el avatar aún no ha cargado')
+  assert.equal(isInsideStore(at(CAMERA.position)), true, 'perspectiva Entrada')
+  for (const product of PRODUCTS) assert.equal(isInsideStore(at(product.position)), true, product.id)
 })

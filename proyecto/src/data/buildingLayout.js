@@ -39,6 +39,10 @@ export const WALLS = [
   },
 ]
 
+/** ¿Está el punto { x, z } dentro de la tienda (entre las caras centrales de las paredes)? */
+export const isInsideStore = (point) =>
+  Boolean(point) && Math.abs(point.x) < width / 2 && Math.abs(point.z) < depth / 2
+
 /** Centro (x) de los tramos laterales de la pared frontal; útil para colgar elementos. */
 export const FRONT_SIDE_CENTER_X = ENTRANCE.width / 2 + sideWidth / 2
 

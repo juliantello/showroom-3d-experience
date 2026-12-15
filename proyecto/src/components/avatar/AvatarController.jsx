@@ -1,13 +1,25 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, RigidBody, useRapier } from '@react-three/rapier'
-import { AVATAR, INSPECTION, NAVIGATION } from '../../config/sceneConfig.js'
+import { AVATAR, AVATAR_MODEL, INSPECTION, NAVIGATION } from '../../config/sceneConfig.js'
 import { useKeyboardControls } from '../../hooks/useKeyboardControls.js'
-import { approachVelocity, dampAngle, hasFallen, inputToDirection, yawFromDirection } from '../../utils/avatarMotion.js'
+import { createStrideShape, strideClearance } from '../../physics/strideCast.js'
+import { strideLimit } from '../../utils/avatarAnimation.js'
+import {
+  approachVelocity,
+  dampAngle,
+  facingDirection,
+  hasFallen,
+  inputToDirection,
+  yawFromDirection,
+} from '../../utils/avatarMotion.js'
+import { applyAvatarOpacity, nextAvatarOpacity } from '../../utils/avatarFade.js'
 import HumanAvatar from './HumanAvatar.jsx'
 import { useThirdPersonCamera } from './useThirdPersonCamera.js'
 
-const MIN_TURN_SPEED = 0.05 // m/s: por debajo, el avatar conserva su orientación
+// m/s: por debajo de minWanted el avatar conserva su orientación; por debajo de
+// minActual (frenado por un obstáculo) mira hacia donde se le pide ir.
+const FACING = { minActual: 0.3, minWanted: 0.05 }
 
 const spawnTranslation = () => {
   const [x, y, z] = AVATAR.spawn.position
@@ -28,6 +40,10 @@ const spawnTranslation = () => {
  *   4. El cuerpo se mueve a la posición corregida.
  * El avatar gira suavemente hacia donde camina.
  *
+ * Obstáculos: la animación usa la velocidad REAL (tras el choque), así no camina en
+ * el sitio contra un mueble; y el paso se acorta según el espacio libre delante y
+ * detrás (strideCast) para que los pies y las manos no lo atraviesen.
+ *
  * Cámara: tercera persona con órbita y colisión (H5, useThirdPersonCamera).
  * El movimiento es relativo a su orientación: W avanza hacia donde mira.
  *
@@ -41,7 +57,7 @@ const spawnTranslation = () => {
  * positionRef (opcional): recibe en cada frame la posición de los pies
  *   ({x, y, z}); la usa la detección de productos cercanos (ProductProximity).
  * cameraLock (opcional): ref; mientras es true la cámara la mueve la inspección
- *   del producto (H10) y el avatar se vuelve semitransparente para no taparlo.
+ *   del producto (H10) y el avatar se desvanece hasta ocultarse para no taparlo.
  */
 export default function AvatarController({
   inputEnabled = true,
@@ -57,6 +73,9 @@ export default function AvatarController({
   const visual = useRef(null)
   const controller = useRef(null)
   const motion = useRef({ vx: 0, vy: 0, vz: 0, yaw: AVATAR.spawn.yaw })
+  // Lo que ve la animación: velocidad real y peso máximo del paso.
+  const gait = useRef({ vx: 0, vz: 0, strideLimit: 1 })
+  const strideShape = useMemo(() => createStrideShape(rapier), [rapier])
   const {
     orbit: cameraOrbit,
     reset: resetCamera,
@@ -64,9 +83,10 @@ export default function AvatarController({
     discardInput: discardCameraInput,
   } = useThirdPersonCamera(inputEnabled)
   const opacity = useRef(1)
+  const appliedOpacity = useRef(1)
   // Al cargar el modelo se fuerza a aplicar la opacidad actual a sus materiales.
   const handleModelLoad = useCallback(() => {
-    opacity.current = -1
+    appliedOpacity.current = -1
   }, [])
 
   // Controlador de personaje: se crea con el mundo y se libera al desmontar.
@@ -145,19 +165,37 @@ export default function AvatarController({
     if (positionRef) positionRef.current = next
 
     // Orientación hacia la dirección de avance.
-    if (Math.hypot(m.vx, m.vz) > MIN_TURN_SPEED) {
-      m.yaw = dampAngle(m.yaw, yawFromDirection(m.vx, m.vz), AVATAR.turnDamping, delta)
-    }
+    const actual = delta > 0 ? { x: corrected.x / delta, z: corrected.z / delta } : { x: 0, z: 0 }
+    const facing = facingDirection(actual, { x: m.vx, z: m.vz }, FACING)
+    if (facing) m.yaw = dampAngle(m.yaw, yawFromDirection(facing.x, facing.z), AVATAR.turnDamping, delta)
     if (visual.current) visual.current.rotation.y = m.yaw
 
+    // Paso según la velocidad real y el espacio libre delante y detrás.
+    const { reach } = AVATAR_MODEL
+    const ahead = { x: -Math.sin(m.yaw), z: -Math.cos(m.yaw) }
+    const behind = { x: -ahead.x, z: -ahead.z }
+    const clearance = (side) => strideClearance(world, rapier, strideShape, next, side, reach.front, capsule)
+    gait.current.vx = actual.x
+    gait.current.vz = actual.z
+    gait.current.strideLimit = Math.min(
+      strideLimit(clearance(ahead), reach.idle, reach.front),
+      strideLimit(clearance(behind), reach.idle, reach.back),
+    )
+
     // Cámara en tercera persona y transparencia del avatar si la cámara está cerca.
-    // Durante la inspección (H10) la cámara es de InspectionCamera.
+    // Durante la inspección (H10) la cámara es de InspectionCamera y el avatar se oculta.
     const inspecting = Boolean(cameraLock?.current)
     if (inspecting) discardCameraInput()
-    const nextOpacity = inspecting ? INSPECTION.avatarOpacity : updateCamera(camera, next, delta, capsule)
-    if (Math.abs(nextOpacity - opacity.current) > 0.01 && visual.current) {
-      setGroupOpacity(visual.current, nextOpacity)
-      opacity.current = nextOpacity
+    const target = inspecting ? 0 : updateCamera(camera, next, delta, capsule)
+    opacity.current = nextAvatarOpacity(opacity.current, {
+      hidden: inspecting,
+      target,
+      delta,
+      duration: INSPECTION.avatarFade,
+    })
+    if (opacity.current !== appliedOpacity.current && visual.current) {
+      applyAvatarOpacity(visual.current, opacity.current)
+      appliedOpacity.current = opacity.current
     }
   })
 
@@ -176,23 +214,8 @@ export default function AvatarController({
         position={[0, AVATAR.halfHeight + AVATAR.radius, 0]}
       />
       <group ref={visual} rotation-y={AVATAR.spawn.yaw}>
-        <HumanAvatar motion={motion} onLoad={handleModelLoad} />
+        <HumanAvatar motion={gait} onLoad={handleModelLoad} />
       </group>
     </RigidBody>
   )
-}
-
-/** Opacidad de todas las mallas del avatar (transparente solo cuando hace falta). */
-function setGroupOpacity(group, opacity) {
-  const transparent = opacity < 0.999
-  group.traverse((object) => {
-    if (!object.isMesh) return
-    const material = object.material
-    material.opacity = opacity
-    if (material.transparent !== transparent) {
-      material.transparent = transparent
-      material.depthWrite = !transparent
-      material.needsUpdate = true
-    }
-  })
 }
