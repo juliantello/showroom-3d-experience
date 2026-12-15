@@ -1,47 +1,72 @@
-import { ROOM } from '../../config/sceneConfig.js'
-
-const { width, depth, height, wallThickness: t } = ROOM
+import { useCallback } from 'react'
+import { useGLTF } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { BUILDING_MODEL } from '../../config/sceneConfig.js'
+import { createGlassMaterial } from '../../utils/glassMaterial.js'
+import { modelUrl } from '../../utils/assets.js'
+import { applyAnisotropy } from '../../utils/textureFiltering.js'
+import GlbProduct from '../products/GlbProduct.jsx'
+import ProceduralBuilding from './ProceduralBuilding.jsx'
 
 /**
- * Sala principal: piso, cuatro paredes, techo y una franja LED decorativa.
- * Las paredes son cajas (no planos) para facilitar las colisiones de la Fase 3.
- * Solo reciben sombras; no las proyectan para no oscurecer el interior.
+ * Edificio de la tienda (M5): building.glb, modelado en Blender (blender/building.py).
+ * Paredes con zócalo y revestimiento exterior, fachada de vidrio a cada lado de
+ * la puerta, techo con paneles LED, marquesina y piso de porcelanato con
+ * texturas horneadas que se repiten. Respaldo: el edificio de primitivas de
+ * los Sprint 1-3 (ProceduralBuilding).
+ *
+ * Sustituciones de materiales (constantes del módulo, como pide GlbProduct):
+ * - Glass: el vidrio de la web con Fresnel (el mismo de vitrinas y puerta).
+ * - LightPanel / LedStrip: emisivos sin mapeo de tonos, como los paneles anteriores.
+ * Los colliders no cambian: salen de WALLS y ENTRANCE_FRAME (buildingLayout.js),
+ * y tests/models.test.js comprueba que el modelo coincide con esos datos.
+ * El edificio no proyecta sombras (como antes): la luz principal está dentro
+ * de la sala y el techo oscurecería todo.
  */
+const MATERIALS = {
+  Glass: createGlassMaterial,
+  LightPanel: () =>
+    new THREE.MeshStandardMaterial({
+      name: 'LightPanel',
+      color: '#ffffff',
+      emissive: BUILDING_MODEL.panelColor,
+      emissiveIntensity: BUILDING_MODEL.panelIntensity,
+      toneMapped: false,
+    }),
+  LedStrip: () =>
+    new THREE.MeshStandardMaterial({
+      name: 'LedStrip',
+      color: '#4fd1ff',
+      emissive: '#4fd1ff',
+      emissiveIntensity: BUILDING_MODEL.ledIntensity,
+      toneMapped: false,
+    }),
+}
+
 export default function Room() {
+  const gl = useThree((state) => state.gl)
+
+  // El piso se ve muy de canto: con filtrado anisótropo las juntas no se emborronan a lo lejos.
+  const handleLoad = useCallback(
+    (model) => {
+      const anisotropy = Math.min(BUILDING_MODEL.floorAnisotropy, gl.capabilities.getMaxAnisotropy())
+      applyAnisotropy(model, ['Porcelain'], anisotropy)
+    },
+    [gl],
+  )
+
   return (
-    <group>
-      {/* Piso: superficie oscura semipulida */}
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#1f232b" roughness={0.35} metalness={0.2} />
-      </mesh>
-
-      {/* Paredes: acabado mate claro */}
-      <Wall position={[0, height / 2, -depth / 2]} size={[width, height, t]} />
-      <Wall position={[0, height / 2, depth / 2]} size={[width, height, t]} />
-      <Wall position={[-width / 2, height / 2, 0]} size={[t, height, depth]} />
-      <Wall position={[width / 2, height / 2, 0]} size={[t, height, depth]} />
-
-      {/* Techo */}
-      <mesh position={[0, height, 0]} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#e9ecf1" roughness={1} />
-      </mesh>
-
-      {/* Franja LED en la base de la pared del fondo (material emisivo) */}
-      <mesh position={[0, 0.05, -depth / 2 + t / 2 + 0.02]}>
-        <boxGeometry args={[width - t * 2, 0.04, 0.02]} />
-        <meshStandardMaterial color="#4fd1ff" emissive="#4fd1ff" emissiveIntensity={2} toneMapped={false} />
-      </mesh>
+    <group name="Edificio">
+      <GlbProduct
+        name={BUILDING_MODEL.name}
+        materials={MATERIALS}
+        castShadow={false}
+        onLoad={handleLoad}
+        fallback={<ProceduralBuilding />}
+      />
     </group>
   )
 }
 
-function Wall({ position, size }) {
-  return (
-    <mesh position={position} receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color="#d5d9e0" roughness={0.9} metalness={0} />
-    </mesh>
-  )
-}
+useGLTF.preload(modelUrl(BUILDING_MODEL.name))

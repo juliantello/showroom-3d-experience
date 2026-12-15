@@ -1,0 +1,152 @@
+.settings {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: rgba(19, 24, 35, 0.96);
+  color: var(--color-text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* Fondo semitransparente: la escena sigue visible para apreciar los cambios */
+.settings::backdrop {
+  background: rgba(11, 14, 20, 0.35);
+}
+
+.settings[open] {
+  animation: settings-in 0.18s ease-out;
+}
+
+.settings__content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.settings__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings__title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.settings__close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings__close:hover {
+  border-color: var(--color-accent);
+}
+
+.settings__close:focus-visible,
+.settings__option:has(input:focus-visible),
+.settings__switch:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings__group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* Grupo no aplicable al modo actual (p. ej. perspectivas en modo avatar). */
+.settings__group:disabled .settings__options {
+  opacity: 0.5;
+}
+
+.settings__legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.settings__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings__options--stacked {
+  grid-template-columns: 1fr;
+}
+
+.settings__option,
+.settings__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.settings__option:hover,
+.settings__switch:hover {
+  border-color: rgba(79, 209, 255, 0.5);
+}
+
+.settings__option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: rgba(79, 209, 255, 0.1);
+}
+
+.settings__option input,
+.settings__switch input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.settings__hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.settings__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.settings__done {
+  padding: 10px 28px;
+}
+
+@keyframes settings-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings[open] {
+    animation: none;
+  }
+}

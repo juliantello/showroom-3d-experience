@@ -71,3 +71,14 @@ body {
 .btn--ghost:hover {
   border-color: var(--color-accent);
 }
+
+/* Aviso mientras llega el código de la escena (H11: la vista principal se carga aparte). */
+.app-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}

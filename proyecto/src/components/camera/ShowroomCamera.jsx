@@ -4,8 +4,8 @@ import { CAMERA } from '../../config/sceneConfig.js'
 
 /**
  * Cámara principal en perspectiva.
- * En la Fase 2 es fija y apunta a la zona de exhibición;
- * en la Fase 3 se le añadirá la navegación con teclado y mouse.
+ * Define la posición y orientación iniciales (mirando a la zona de exhibición).
+ * El movimiento posterior lo controla PlayerControls (navigation/).
  */
 export default function ShowroomCamera() {
   const cameraRef = useRef()

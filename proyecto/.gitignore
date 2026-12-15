@@ -7,4 +7,19 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
+desktop.ini
 *.log
+
+# Blender (pipeline de modelado)
+*.blend1
+__pycache__/
+blender/out/textures/
+blender/out/promo/
+# Renders de revisión: los regeneran los scripts. Se versionan solo los originales de las
+# miniaturas (tests/perf.test.js) y los puntos del bucle de la música (tests/ambientAudio.test.js).
+blender/renders/*
+!blender/renders/*_miniatura.png
+!blender/renders/ambient_loop.json
+# Audio original de terceros (se procesa con npm run media:ambient → public/media/ambient.mp3)
+audio-fuentes/

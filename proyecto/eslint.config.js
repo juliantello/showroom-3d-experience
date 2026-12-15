@@ -4,7 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist'] },
+  // public/draco: decodificador de Draco copiado de three/examples (código de terceros, minificado).
+  { ignores: ['dist', 'public/draco'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

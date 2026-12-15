@@ -1,41 +1,39 @@
-import { RoundedBox } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import { createPhoneScreenTexture } from '../../utils/proceduralTextures.js'
+import { modelUrl } from '../../utils/assets.js'
+import GlbProduct from './GlbProduct.jsx'
+import PhoneProcedural from './procedural/PhoneProcedural.jsx'
+import { poseNode, restNode, screenGlow, useProductReaction } from './useProductReaction.js'
 
 /**
- * Teléfono inteligente sobre un soporte translúcido.
- * Material: vidrio negro brillante (MeshPhysicalMaterial con clearcoat)
- * + pantalla emisiva + módulo de cámara metálico.
+ * Teléfono modelado en Blender (blender/phone.py): marco de titanio cepillado,
+ * vidrio trasero esmerilado, módulo de tres cámaras y soporte de acrílico.
+ * Nodos: Phone (origen en su base, inclinado) con Screen como hija, y Stand.
+ *
+ * Reacción (H9): el teléfono sube por encima del soporte, da una vuelta
+ * completa sobre el eje vertical (muestra la parte trasera) y, al bajar,
+ * la pantalla se enciende.
  */
-const BODY = { w: 0.32, h: 0.64, d: 0.035 }
-const STAND_HEIGHT = 0.06
-const TILT = -0.18
+const SCREENS = { Screen: { texture: createPhoneScreenTexture, emissiveIntensity: 0.8, roughness: 0.05 } }
+const UP = new THREE.Vector3(0, 1, 0)
 
-export default function Phone() {
-  return (
-    <group>
-      {/* Soporte acrílico */}
-      <mesh position-y={STAND_HEIGHT / 2} castShadow receiveShadow>
-        <boxGeometry args={[0.4, STAND_HEIGHT, 0.22]} />
-        <meshStandardMaterial color="#cfe9ff" transparent opacity={0.35} roughness={0.1} />
-      </mesh>
-
-      <group position-y={STAND_HEIGHT + BODY.h / 2} rotation-x={TILT}>
-        {/* Cuerpo */}
-        <RoundedBox args={[BODY.w, BODY.h, BODY.d]} radius={0.015} smoothness={4} castShadow>
-          <meshPhysicalMaterial color="#0d0f12" metalness={0.3} roughness={0.12} clearcoat={1} clearcoatRoughness={0.05} />
-        </RoundedBox>
-
-        {/* Pantalla (frontal) */}
-        <mesh position-z={BODY.d / 2 + 0.001}>
-          <planeGeometry args={[BODY.w * 0.9, BODY.h * 0.93]} />
-          <meshStandardMaterial color="#05070a" emissive="#7b3fe4" emissiveIntensity={0.55} roughness={0.05} />
-        </mesh>
-
-        {/* Módulo de cámara (trasero) */}
-        <mesh position={[-0.08, 0.22, -BODY.d / 2 - 0.006]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.04, 0.04, 0.012, 32]} />
-          <meshStandardMaterial color="#8a9099" metalness={1} roughness={0.2} />
-        </mesh>
-      </group>
-    </group>
-  )
+function setupPhone(model) {
+  const phone = restNode(model, 'Phone')
+  const glow = screenGlow(model)
+  const spin = new THREE.Quaternion()
+  const lift = new THREE.Vector3()
+  return {
+    apply(pose) {
+      if (phone) poseNode(phone, spin.setFromAxisAngle(UP, pose.spin), lift.set(0, pose.lift, 0))
+      glow(pose.screen)
+    },
+  }
 }
+
+export default function Phone({ reactionToken = 0 }) {
+  const onLoad = useProductReaction('phone', reactionToken, setupPhone)
+  return <GlbProduct name="phone" screens={SCREENS} fallback={<PhoneProcedural />} onLoad={onLoad} />
+}
+
+useGLTF.preload(modelUrl('phone'))

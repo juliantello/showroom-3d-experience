@@ -10,11 +10,26 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test tests/",
+    "models": "node blender/run.mjs laptop.py phone.py tablet.py smartwatch.py camera.py headphones.py vitrine.py catalog.py stock.py avatar.py door.py sign.py tv.py building.py counter.py pedestals.py exterior.py",
+    "model:laptop": "node blender/run.mjs laptop.py",
+    "model:avatar": "node blender/run.mjs avatar.py",
+    "model:entrance": "node blender/run.mjs door.py sign.py tv.py",
+    "model:building": "node blender/run.mjs building.py",
+    "model:counter": "node blender/run.mjs counter.py",
+    "model:pedestals": "node blender/run.mjs pedestals.py",
+    "model:exterior": "node blender/run.mjs exterior.py",
+    "model:thumbnails": "node blender/run.mjs thumbnails.py",
+    "media": "node blender/run.mjs matcap.py promo_video.py ambient_audio.py",
+    "media:ambient": "node blender/run.mjs ambient_audio.py",
+    "media:promo": "node blender/run.mjs promo_video.py",
+    "media:matcap": "node blender/run.mjs matcap.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/rapier": "^2.2.0",
     "react": "~19.2.0",
     "react-dom": "~19.2.0",
     "three": "^0.187.0"

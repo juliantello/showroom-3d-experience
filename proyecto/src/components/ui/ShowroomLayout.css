@@ -28,7 +28,41 @@
 }
 
 /* El <canvas> de R3F ocupa todo el área disponible */
-.showroom__stage > div {
+.showroom__stage > div:first-child {
   position: absolute !important;
   inset: 0;
+}
+
+/* Cursor de "arrastrar para mirar"; touch-action evita el scroll táctil */
+.showroom__stage canvas {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Puntero sobre un producto seleccionable */
+.showroom__stage canvas.is-pointing {
+  cursor: pointer;
+}
+
+/* Mientras se arrastra, prevalece el cursor de arrastre */
+.showroom__stage canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.showroom__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .showroom__header {
+    flex-wrap: wrap;
+  }
+
+  .showroom__actions .btn {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
 }

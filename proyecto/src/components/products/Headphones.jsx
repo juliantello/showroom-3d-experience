@@ -1,47 +1,74 @@
+import { useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import { modelUrl } from '../../utils/assets.js'
+import GlbProduct from './GlbProduct.jsx'
+import HeadphonesProcedural from './procedural/HeadphonesProcedural.jsx'
+import { decoration, poseNode, restNode, useProductReaction } from './useProductReaction.js'
+
 /**
- * Audífonos de diadema.
- * Material: plástico mate de color (alta rugosidad, sin metal)
- * + almohadillas de tela oscura + detalles metálicos en los brazos.
+ * Audífonos de diadema modelados en Blender (blender/headphones.py),
+ * colgados en un soporte de exhibición. Nodos: Headphones y Stand.
+ *
+ * Reacción (H9): los audífonos se elevan del soporte, se balancean y de cada
+ * copa salen tres ondas de sonido (anillos con mezcla aditiva que crecen y se
+ * desvanecen). Los anillos son hijos de los audífonos y los acompañan.
  */
-const BAND_RADIUS = 0.3
-const CUP = { radius: 0.13, depth: 0.08 }
+const CUP = { x: 0.35, y: 0.197 } // cara exterior y altura del centro de las copas (blender/headphones.py)
+const WAVE = { inner: 0.07, outer: 0.082, growth: 2.2, travel: 0.12, color: '#4cd3ff' }
+const UP = new THREE.Vector3(0, 1, 0)
 
-export default function Headphones() {
-  const cupY = CUP.radius + 0.02
-
-  return (
-    <group position-y={cupY}>
-      {/* Diadema: medio toroide */}
-      <mesh castShadow>
-        <torusGeometry args={[BAND_RADIUS, 0.03, 16, 48, Math.PI]} />
-        <PlasticMaterial />
-      </mesh>
-
-      {[-1, 1].map((side) => (
-        <group key={side} position-x={side * BAND_RADIUS}>
-          {/* Brazo metálico */}
-          <mesh position-y={0.09}>
-            <boxGeometry args={[0.02, 0.1, 0.04]} />
-            <meshStandardMaterial color="#b8bec7" metalness={1} roughness={0.25} />
-          </mesh>
-
-          {/* Copa */}
-          <mesh rotation-z={Math.PI / 2} castShadow receiveShadow>
-            <cylinderGeometry args={[CUP.radius, CUP.radius, CUP.depth, 40]} />
-            <PlasticMaterial />
-          </mesh>
-
-          {/* Almohadilla (hacia el interior) */}
-          <mesh position-x={-side * (CUP.depth / 2 + 0.015)} rotation-z={Math.PI / 2} castShadow>
-            <cylinderGeometry args={[CUP.radius * 0.95, CUP.radius * 0.95, 0.03, 40]} />
-            <meshStandardMaterial color="#1b1d21" roughness={1} metalness={0} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+function setupHeadphones(model) {
+  const headphones = restNode(model, 'Headphones')
+  const parent = headphones?.node ?? model
+  const geometry = new THREE.RingGeometry(WAVE.inner, WAVE.outer, 48)
+  const materials = [0, 1, 2].map(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: WAVE.color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
   )
+  // Una onda por material y lado (izquierdo −1, derecho +1); el anillo mira hacia fuera (eje X).
+  const rings = materials.flatMap((material, index) =>
+    [-1, 1].map((side) => {
+      const ring = decoration(new THREE.Mesh(geometry, material))
+      ring.rotation.y = Math.PI / 2
+      ring.userData = { index, side }
+      parent.add(ring)
+      return ring
+    }),
+  )
+
+  const rotation = new THREE.Quaternion()
+  const lift = new THREE.Vector3()
+  return {
+    apply(pose) {
+      if (headphones) poseNode(headphones, rotation.setFromAxisAngle(UP, pose.swing), lift.set(0, pose.lift, 0))
+      pose.waves.forEach(({ opacity }, index) => {
+        materials[index].opacity = opacity
+      })
+      for (const ring of rings) {
+        const { progress, opacity } = pose.waves[ring.userData.index]
+        ring.visible = opacity > 0.001
+        ring.position.set(ring.userData.side * (CUP.x + WAVE.travel * progress), CUP.y, 0)
+        ring.scale.setScalar(1 + WAVE.growth * progress)
+      }
+    },
+    dispose() {
+      rings.forEach((ring) => ring.removeFromParent())
+      geometry.dispose()
+      materials.forEach((material) => material.dispose())
+    },
+  }
 }
 
-function PlasticMaterial() {
-  return <meshStandardMaterial color="#d6453d" roughness={0.75} metalness={0} />
+export default function Headphones({ reactionToken = 0 }) {
+  const onLoad = useProductReaction('headphones', reactionToken, setupHeadphones)
+  return <GlbProduct name="headphones" fallback={<HeadphonesProcedural />} onLoad={onLoad} />
 }
+
+useGLTF.preload(modelUrl('headphones'))
