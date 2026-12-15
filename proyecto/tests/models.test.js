@@ -59,11 +59,11 @@ const FURNITURE = {
   },
   // M6: exhibidores (un nodo por tamaño, ambos en el origen; la web clona el que toca).
   pedestals: { nodes: ['PedestalStandard', 'PedestalCompact'], screens: [] },
-  // M6: exterior. Los suelos (texturas que se repiten) y las marcas viales no llevan oclusión.
+  // M6: exterior. Los suelos (texturas que se repiten), las marcas viales y el follaje no llevan oclusión.
   exterior: {
-    nodes: ['Plaza', 'Sidewalks', 'Street', 'Lot', 'Curbs', 'Markings', 'Planters', 'Plants', 'Trees', 'Bollards', 'Lamps'],
+    nodes: ['Plaza', 'Sidewalks', 'Street', 'Lot', 'Curbs', 'Markings', 'Planters', 'Plants', 'Trees', 'Leaves', 'Bollards', 'Lamps'],
     screens: [],
-    replaced: ['Pavers', 'Asphalt', 'Lot', 'RoadPaint'],
+    replaced: ['Pavers', 'Asphalt', 'Lot', 'RoadPaint', 'Foliage', 'Leaves'],
   },
   // M5: edificio. El piso (textura que se repite) y las luces (emisivas) no llevan oclusión.
   building: {
@@ -584,6 +584,18 @@ test('exterior: losetas y asfalto son texturas que se repiten (color, rugosidad 
       assert.notEqual(sampler.wrapT, 33071, `${name}: CLAMP_TO_EDGE`)
     }
   }
+})
+
+test('exterior: las hojas son recorte de alfa a doble cara y los setos apenas asoman a la plaza', () => {
+  const gltf = models.exterior
+  const leaves = gltf.materials.find((material) => material.name === 'Leaves')
+  assert.equal(leaves.alphaMode, 'MASK', 'con BLEND habría que ordenar miles de tarjetas')
+  assert.ok(leaves.doubleSided)
+  assert.ok(leaves.pbrMetallicRoughness.baseColorTexture, 'sin textura de hojas')
+  const box = boxOf(gltf, 'Leaves')
+  const planters = boxOf(gltf, 'Planters')
+  assert.ok(box.min[1] > 0.2, `hojas hasta y = ${box.min[1].toFixed(2)}`)
+  assert.ok(box.max[2] < planters.max[2] + 0.2, 'sin hojas sobre la calle')
 })
 
 // --- M6 paso 2: lo que la web espera de cada GLB ---

@@ -15,6 +15,7 @@ límites invisibles de la plaza (PLAZA y PLAZA_BOUNDARIES en buildingLayout.js):
 - Laterales de la plaza: jardineras de concreto con setos, cuya cara interior
   coincide con los límites laterales; en las esquinas del edificio, jardineras
   más anchas con un árbol (cierran el paso entre el local y los laterales).
+- Follaje: tarjetas con hojas recortadas (lib/foliage.py) sobre un núcleo oscuro y liso.
 - Frente de la plaza: bolardos con una baranda continua (el límite frontal) y
   dos farolas con el brazo hacia la calle.
 - Terreno oscuro alrededor de todo lo anterior (sin cubrir la huella del local).
@@ -34,6 +35,7 @@ from mathutils import Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'lib'))
 import pipeline as P  # noqa: E402
+import foliage  # noqa: E402
 
 RENDER = '--no-render' not in P.script_args()
 PROJECT = os.path.dirname(HERE)
@@ -76,6 +78,15 @@ ASPHALT_PATCH = 2.0
 CONCRETE, SOIL, FOLIAGE, BARK, GRANITE, POST, REFLECTOR, LAMP_BODY, LAMP_LIGHT = range(9)
 MATS = []
 
+# Hojas: cuánto encoge el núcleo (el interior en sombra que asoma entre las hojas) y tarjetas por arbusto y por copa (lado en m).
+CORE = 0.8
+SHRUB_LEAVES = dict(count=92, size=0.2)
+CROWN_LEAVES = dict(count=110, size=0.36, lowest=-0.9)
+LEAVES = foliage.LeafCards(seed=11)
+CORES = []
+
+UV_MARGIN = 0.008           # separación entre islas del atlas
+
 
 def log(message):
     print(f'[exterior] {message}', flush=True)
@@ -88,51 +99,11 @@ def web(x, z):
 
 # --- Materiales ------------------------------------------------------------------
 
-def foliage_material():
-    """Hojas: dos verdes mezclados por un ruido, rugosidad y relieve (se hornea color, rugosidad y normales)."""
-    mat = P.new_material('Foliage', '#3c5a30', roughness=0.85)
-    nodes, links = mat.node_tree.nodes, mat.node_tree.links
-    bsdf = nodes['Principled BSDF']
-    coords = nodes.new('ShaderNodeTexCoord')
-    blotch = nodes.new('ShaderNodeTexNoise')
-    blotch.inputs['Scale'].default_value = 3.0
-    blotch.inputs['Detail'].default_value = 4.0
-    leaves = nodes.new('ShaderNodeTexVoronoi')
-    leaves.inputs['Scale'].default_value = 45.0
-    for node in (blotch, leaves):
-        links.new(coords.outputs['Object'], node.inputs['Vector'])
-    ramp = nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color = (*P.srgb_to_linear('#233a1f'), 1)
-    ramp.color_ramp.elements[1].color = (*P.srgb_to_linear('#56773a'), 1)
-    ramp.color_ramp.elements[0].position = 0.3
-    ramp.color_ramp.elements[1].position = 0.75
-    mix = nodes.new('ShaderNodeMath')               # manchas grandes + hojas sueltas
-    mix.operation = 'MULTIPLY_ADD'
-    mix.inputs[1].default_value = 0.55
-    links.new(leaves.outputs['Distance'], mix.inputs[0])
-    links.new(blotch.outputs['Fac'], mix.inputs[2])
-    links.new(mix.outputs['Value'], ramp.inputs['Fac'])
-    links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
-    rough = nodes.new('ShaderNodeMapRange')
-    rough.inputs['To Min'].default_value = 0.65
-    rough.inputs['To Max'].default_value = 0.95
-    links.new(leaves.outputs['Distance'], rough.inputs['Value'])
-    links.new(rough.outputs['Result'], bsdf.inputs['Roughness'])
-    bump = nodes.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.6
-    bump.inputs['Distance'].default_value = 0.01
-    links.new(leaves.outputs['Distance'], bump.inputs['Height'])
-    links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
-    mat['detail'] = 'foliage'
-    mat['color_detail'] = True
-    return mat
-
-
 def materials():
     mats = [
         P.new_material('Concrete', '#8d9095', roughness=0.85),
         P.new_material('Soil', '#2a221b', roughness=1.0),
-        foliage_material(),
+        P.new_material('Foliage', '#1f2f17', roughness=1.0),   # núcleo de setos y copas: fuera del atlas
         P.new_material('Bark', '#4a3b2f', roughness=0.9),
         P.new_material('Granite', '#9a9ea4', roughness=0.6),
         P.new_material('PostPaint', '#2b3038', metallic=0.5, roughness=0.45),
@@ -355,10 +326,29 @@ def lumpy(bm, amount, frequency, seed):
     return bm
 
 
-def blob(center, radii, seed, amount=0.12, frequency=3.0, segments=(10, 7)):
-    bm = P.ellipsoid(radii, u_segments=segments[0], v_segments=segments[1])
+def blob(center, radii, seed, leaves, amount=0.12, frequency=3.0, segments=(10, 7)):
+    """Arbusto o parte de una copa: núcleo encogido (va a CORES) y sus tarjetas de hojas (a LEAVES)."""
+    LEAVES.cover(center, radii, **leaves)
+    bm = P.ellipsoid([r * CORE for r in radii], u_segments=segments[0], v_segments=segments[1])
     lumpy(bm, amount, frequency, seed)
-    return P.place(P.set_material(bm, FOLIAGE), center)
+    CORES.append(P.place(bm, center))
+
+
+def build_cores():
+    """
+    Todos los núcleos en un objeto de color liso. Fuera del atlas: son mucha superficie que
+    casi no se ve y dejaban al concreto con 2 texeles en el borde de las jardineras.
+    """
+    bm = P.merge(*CORES)
+    for layer in list(bm.loops.layers.uv):
+        bm.loops.layers.uv.remove(layer)
+    uv = bm.loops.layers.uv.new('UVMap')               # sin textura; UV en planta solo para las tangentes
+    for face in bm.faces:
+        for loop in face.loops:
+            loop[uv].uv = (loop.vert.co.x / 60 + 0.5, loop.vert.co.y / 60 + 0.5)
+    obj = P.make('Plants', bm, [MATS[FOLIAGE]])
+    obj.data.shade_smooth()
+    return obj
 
 
 def planter(x0, x1, z0, z1, seed, shrubs=True):
@@ -371,27 +361,27 @@ def planter(x0, x1, z0, z1, seed, shrubs=True):
         block(x1 - w, x1, z0 + w, z1 - w, 0, h, CONCRETE, bevel=0.012),
         block(x0 + w, x1 - w, z0 + w, z1 - w, 0, h - PLANTER['soil'], SOIL, delete_bottom=True),
     ]
-    plants = []
     if shrubs:
         long_x = (x1 - x0) > (z1 - z0)
         length = (x1 - x0) if long_x else (z1 - z0)
         across = (z1 - z0) if long_x else (x1 - x0)
         count = max(2, round(length / 0.62))
+        r_along = length / count * 0.75
+        inset = (r_along - 0.04) / length           # los de los extremos no sobresalen de la jardinera
         for i in range(count):
-            t = (i + 0.5) / count
+            t = inset + (1 - 2 * inset) * i / (count - 1)
             along = (x0 + t * (x1 - x0)) if long_x else (z0 + t * (z1 - z0))
             mid = (z0 + z1) / 2 if long_x else (x0 + x1) / 2
             x, z = (along, mid) if long_x else (mid, along)
-            r_along = length / count * 0.75
-            r_across = min(0.32, across / 2 - 0.02)
+            r_across = min(0.32, across / 2 - 0.05)
             radii = (r_along, r_across, 0.3) if long_x else (r_across, r_along, 0.3)
-            plants.append(blob((x, -z, h + 0.12), radii, seed * 31 + i, amount=0.07, frequency=5.0))
-    return parts, plants
+            blob((x, -z, h + 0.12), radii, seed * 31 + i, SHRUB_LEAVES, amount=0.07, frequency=5.0)
+    return parts
 
 
 def build_planters():
     """Jardineras laterales (cara interior = límite lateral) y de esquina (cierran el paso junto al local)."""
-    concrete, plants = [], []
+    concrete = []
     width = PLANTER['width']
     modules = PLANTER['modules']
     joint = 0.02
@@ -403,21 +393,18 @@ def build_planters():
         for m in range(modules):
             z0 = FACADE + m * step + (joint / 2 if m else 0)
             z1 = FACADE + (m + 1) * step - (joint / 2 if m < modules - 1 else 0)
-            walls, shrubs = planter(x0, x1, z0, z1, seed)
-            concrete += walls
-            plants += shrubs
+            concrete += planter(x0, x1, z0, z1, seed)
             seed += 1
         # Esquina: de la pared del local al lateral, detrás de la línea de la fachada.
         c0, c1 = CORNER_PLANTER['start'], outer
         cx0, cx1 = (c0, c1) if side > 0 else (-c1, -c0)
-        walls, _ = planter(cx0, cx1, FACADE - CORNER_PLANTER['depth'], FACADE, seed, shrubs=False)
-        concrete += walls
+        concrete += planter(cx0, cx1, FACADE - CORNER_PLANTER['depth'], FACADE, seed, shrubs=False)
         # Arbustos bajos a ambos lados del árbol.
         for k, x in enumerate((side * 7.7, side * 8.3, side * 9.75, side * 10.3)):
-            plants.append(blob((x, -(FACADE - 0.6), PLANTER['height'] + 0.08), (0.32, 0.4, 0.28), seed * 13 + k,
-                               amount=0.07, frequency=5.0))
+            blob((x, -(FACADE - 0.6), PLANTER['height'] + 0.08), (0.32, 0.4, 0.28), seed * 13 + k, SHRUB_LEAVES,
+                 amount=0.07, frequency=5.0)
         seed += 1
-    return P.make('Planters', P.merge(*concrete), MATS), P.make('Plants', P.merge(*plants), MATS)
+    return P.make('Planters', P.merge(*concrete), MATS)
 
 
 def build_trees():
@@ -433,8 +420,8 @@ def build_trees():
             a = 2 * math.pi * k / 5 + side * 0.4
             crown.append(((0.75 * math.cos(a), 0.75 * math.sin(a), 3.0 + 0.25 * (k % 2)), 0.68))
         for k, ((dx, dy, dz), r) in enumerate(crown):
-            parts.append(blob((x + dx, -z + dy, base + dz), (r, r, r * 0.85), 100 + side * 10 + k,
-                              amount=0.12 * r, frequency=1.8, segments=(16, 10)))
+            blob((x + dx, -z + dy, base + dz), (r, r, r * 0.85), 100 + side * 10 + k, CROWN_LEAVES,
+                 amount=0.12 * r, frequency=1.8, segments=(16, 10))
     return P.make('Trees', P.merge(*parts), MATS)
 
 
@@ -629,18 +616,22 @@ def main():
     P.reset_scene()
     log(f'Cycles en {P.setup_cycles()}')
     MATS.extend(materials())
+    log('Renderizando los ramilletes de hojas…')
+    sprigs = foliage.leaf_texture(os.path.join(HERE, 'out', 'textures', 'leaves.png'))
     log('Horneando las losetas y el asfalto (parches que se repiten)…')
     pavers = bake_tiling(pavers_material(), 'pavers', PAVER_PATCH, 512)
     asphalt = bake_tiling(asphalt_material(), 'asphalt', ASPHALT_PATCH, 512)
     lot = P.new_material('Lot', '#1f2421', roughness=0.95)
     grounds = build_grounds(pavers, asphalt, lot)
 
-    planters, plants = build_planters()
-    parts = [planters, plants, build_trees(), build_curbs(), build_bollards(), build_lamps()]
+    parts = [build_planters(), build_trees(), build_curbs(), build_bollards(), build_lamps()]
     # Las marcas viales no entran en el atlas: sobre el asfalto la oclusión es uniforme (UV 0..1 propias).
     markings = build_markings()
+    # Las hojas tampoco: su textura propia (ramilletes renderizados con transparencia) se comparte entre todas.
+    leaves = LEAVES.build('Leaves', foliage.leaf_material(sprigs))
     paths = P.product_paths(HERE, 'exterior')
-    P.build_asset('exterior', parts, [*grounds, markings], paths, texture_size=512, render=False, ao_distance=0.6, log=log)
+    P.build_asset('exterior', parts, [*grounds, markings, build_cores(), leaves], paths, texture_size=512, render=False, ao_distance=0.6, log=log,
+                  uv_margin=UV_MARGIN)
     if RENDER:
         log('Renders…')
         render_setup(MATS[LAMP_LIGHT])
